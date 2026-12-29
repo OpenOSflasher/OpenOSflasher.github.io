@@ -1,5 +1,10 @@
 // What the hardware gives us: storage, time, settings, Wi-Fi. The simulator build swaps in a folder on the PC.
 #pragma once
+#ifdef UPRIGHT // build flag: held like a phone, 240 x 320. Without it the screen is 320 x 240
+static constexpr bool TALL=true;
+#else
+static constexpr bool TALL=false;
+#endif
 #ifdef CYD
 #define LOWMEM
 #define BOARD "yellow display"
@@ -28,10 +33,15 @@ using std::string; using std::vector;
 #include <esp_crt_bundle.h>
 #define ROOT "/fs"
 #else
-#ifdef LOWMEM
-#define ROOT "/tmp/openos-sim-low"
+#ifdef UPRIGHT
+#define SIMWAY "/tmp/openos-up"
 #else
-#define ROOT "/tmp/openos-sim"
+#define SIMWAY "/tmp/openos"
+#endif
+#ifdef LOWMEM
+#define ROOT SIMWAY "-sim-low"
+#else
+#define ROOT SIMWAY "-sim"
 #endif
 using lgfx::millis; using lgfx::delay; static long random(long n){ return rand()%n; }
 #endif

@@ -4,6 +4,7 @@
 
 New:
 
+- Held upright, like a phone. Every screen has a new layout, and apps show the time and Wi-Fi at the top.
 - Lock screen with a large clock, the date, and your timer or alarm. It appears after 5 minutes without a touch, or when you tap the clock on the home screen. Change the wait in Settings > Lock screen.
 - Passcode with 4 digits, in Settings > Passcode. It is off at first. After 5 wrong tries you have to wait. It stops people tapping around, not someone with a USB cable and tools.
 - Island: a small pill at the top that shows your timer, snooze, stopwatch, next alarm and messages. Tap it for buttons.
@@ -14,7 +15,7 @@ New:
 
 Changed:
 
-- The home screen has pages. Swipe, or tap the dots.
+- The home screen shows 12 apps on a page. With more apps it has more pages. Swipe, or tap the dots.
 - The timer can be set to any whole minute from 1 to 180. It has a progress bar and a button that adds a minute.
 - When the timer or alarm rings, the whole screen turns red with a large Stop button.
 - The timer and alarm ring even with Sound off.

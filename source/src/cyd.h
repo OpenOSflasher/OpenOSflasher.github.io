@@ -1,4 +1,4 @@
-// Cheap Yellow Displays: ESP32, 320 x 240, no PSRAM, 4 MB of storage. Gives them the same small set of
+// Cheap Yellow Displays: ESP32, 320 x 240 (or 240 x 320 upright), no PSRAM, 4 MB of storage. Gives them the same small set of
 // calls that openOS uses from M5Unified. Pins: Freenove FNK0114A/B/F, Sunton 2432S028R, and finger-touch 2432S028C/S024C.
 #pragma once
 #include <Arduino.h>
@@ -14,7 +14,7 @@ struct CydScreen : lgfx::LGFX_Device {
   // look: bit 0 inverts the colours, bit 1 swaps red and blue, bit 2 mirrors, bit 3 tries the other screen driver. Boards that look the same differ here, so the person picks once.
   bool useSt(){ return isSt!=bool(look&8); }
   void nextLook(){ int n=((look&3)|(look&8)>>1)+1; look=(look&4)|(n&3)|(n&4)<<1; }
-  void applyLook(){ lgfx::Panel_Device*w=useSt()?(lgfx::Panel_Device*)&st:&ili; if(getPanel()!=w){ setPanel(w); init(); } lgfx::Panel_Device*q=w; auto c=q->config(); c.invert=look&1; c.rgb_order=look&2; c.offset_rotation=look&4?4:0; q->config(c); q->setInvert(false); q->setRotation(1); setRotation(1); }
+  void applyLook(){ lgfx::Panel_Device*w=useSt()?(lgfx::Panel_Device*)&st:&ili; if(getPanel()!=w){ setPanel(w); init(); } lgfx::Panel_Device*q=w; auto c=q->config(); c.invert=look&1; c.rgb_order=look&2; c.offset_rotation=look&4?4:0; q->config(c); q->setInvert(false); q->setRotation(TALL?0:1); setRotation(TALL?0:1); }
   static bool findFinger(){ pinMode(25,OUTPUT); digitalWrite(25,LOW); delay(12); digitalWrite(25,HIGH); delay(60); Wire.begin(33,32,400000); Wire.setTimeOut(20); bool ok=false; for(int i=0;i<3&&!ok;i++){ Wire.beginTransmission(0x15); ok=Wire.endTransmission()==0; delay(5); } Wire.end(); return ok; }
   void wire(lgfx::Panel_Device&q){ auto c=q.config(); c.pin_cs=15; c.pin_rst=-1; c.pin_busy=-1; c.panel_width=240; c.panel_height=320; c.readable=true; c.bus_shared=false; q.config(c); q.setBus(&bus); q.setLight(&light); q.setTouch(cap?(lgfx::ITouch*)&finger:&pen); }
   bool start(){

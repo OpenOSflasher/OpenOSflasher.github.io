@@ -1,6 +1,6 @@
 # openOS 1.1 for the Cheap Yellow Display
 
-A small operating system for ESP32 yellow displays (CYD) with a 240 x 320 touchscreen. It has 9 apps: Calculator, Clock, Notes, Paint, Browser, App Store, Files, Settings and Terminal.
+A small operating system for ESP32 yellow displays (CYD) with a 240 x 320 touchscreen, held upright like a phone. It has 9 apps: Calculator, Clock, Notes, Paint, Browser, App Store, Files, Settings and Terminal.
 
 Version 1.1 adds a lock screen with an optional passcode, an island at the top of the screen, a daily alarm, a better timer, a browser and an app store.
 
@@ -8,7 +8,7 @@ Version 1.1 adds a lock screen with an optional passcode, an island at the top o
 
 | Lock screen | Home |
 |---|---|
-| ![Lock screen with a large clock](pictures/lock.png) | ![Home screen with eight app icons and two page dots](pictures/home.png) |
+| ![Lock screen with a large clock](pictures/lock.png) | ![Home screen with twelve app icons](pictures/home.png) |
 
 | Island | App Store |
 |---|---|
@@ -64,7 +64,7 @@ Your Wi-Fi password is saved on the board without encryption. Erase the board be
 
 ## Home screen
 
-It has two or more pages. Swipe sideways, or tap the dots, to change page. Terminal and the apps you add are on the second page and after. Tap the big clock to lock the screen.
+It has room for 12 apps on a page: the 9 that come with it, then the ones you add. More apps make more pages. Swipe sideways, or tap the dots, to change page. Tap the big clock to lock the screen.
 
 ## Lock screen
 
@@ -100,7 +100,7 @@ The small black pill at the top shows what is going on:
 - the next alarm, in the last hour before it rings
 - short messages
 
-Tap it to open a card with buttons, such as Pause, Cancel or Turn off. Tap the time on the card to go to the Clock app. When nothing is going on, the card has a 5 minute timer and a Lock button. It closes when you tap outside it, or after 6 seconds. It hides when the name at the top of an app needs the room.
+Tap it to open a card with buttons, such as Pause, Cancel or Turn off. Tap the time on the card to go to the Clock app. When nothing is going on, the card has a 5 minute timer and a Lock button. It closes when you tap outside it, or after 6 seconds.
 
 ## Timer and alarm
 
@@ -154,7 +154,7 @@ Type `help` to see every command, or `help timer` to read about one. New or chan
 
 ## Build it yourself
 
-With PlatformIO: `cd source && pio run -t upload`.
+With PlatformIO: `cd source && pio run -t upload`. To use the board on its side instead (320 x 240), first remove `-DUPRIGHT` from `platformio.ini`. A drawing made in Paint only opens the way up it was made.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 

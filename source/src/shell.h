@@ -61,7 +61,7 @@ int Shell::cmd(vector<string> a,const string&in,string&out){
   auto text=[&]{ if(a.empty())return in; string s; for(auto&p:a)s+=readFile(P(p)); return s; };
   auto need=[&](size_t n,const char*u){ if(a.size()<n)throw Oops(string("usage: ")+u); };
   auto say=[&](const vector<string>&v){ for(auto&l:v)out+=l+"\n"; };
-  if(c=="help"){ if(!a.empty()){ for(auto&h:HELP)if(a[0]==h.n){ out+=a[0]+": "+h.h+"\n"; return 0; } throw Oops("no help for "+a[0]); } string l; for(auto&h:HELP){ if(l.size()+strlen(h.n)+2>43){ out+=l+"\n"; l=""; } l+=string(h.n)+"  "; } out+=l+"\nhelp NAME explains one\n"; }
+  if(c=="help"){ if(!a.empty()){ for(auto&h:HELP)if(a[0]==h.n){ out+=a[0]+": "+h.h+"\n"; return 0; } throw Oops("no help for "+a[0]); } string l; for(auto&h:HELP){ if(l.size()+strlen(h.n)+2>(TALL?32:43)){ out+=l+"\n"; l=""; } l+=string(h.n)+"  "; } out+=l+"\nhelp NAME explains one\n"; }
   else if(c=="ls"){ bool l=flag("l"),al=flag("a"); string p=a.empty()?cwd:P(a[0]); if(isFile(p)){ out+=a[0]+"\n"; return 0; } if(!isDir(p))throw Oops(a[0]+": no such folder"); for(auto&e:listDir(p)){ if(e.name[0]=='.'&&!al)continue; if(l){ char b[16]; snprintf(b,sizeof b,"%7ld  ",e.size); out+=e.dir?"      -  ":b; } out+=e.name+(e.dir?"/":"")+"\n"; } }
   else if(c=="cd"){ string p=a.empty()?"/home":P(a[0]); if(!isDir(p))throw Oops(a[0]+": no such folder"); cwd=p; }
   else if(c=="pwd")out+=cwd+"\n";
@@ -111,7 +111,7 @@ int Shell::cmd(vector<string> a,const string&in,string&out){
   else if(c=="free")out+="Memory free  "+std::to_string(freeRam()/1024)+" KB\nBiggest gap  "+std::to_string(bigRam()/1024)+" KB\nDisk used    "+std::to_string(diskUsed()/1024)+" of "+std::to_string(diskAll()/1024)+" KB\n";
   else if(c=="uptime"){ uint32_t s=millis()/1000; char b[40]; snprintf(b,sizeof b,"%u h %u min %u s\n",(unsigned)(s/3600),(unsigned)(s/60%60),(unsigned)(s%60)); out+=b; }
   else if(c=="env"){ for(auto&e:env)out+=e.first+"="+e.second+"\n"; }
-  else if(c=="about")out+="openOS 1.1 for " BOARD "\n9 apps, 320 x 240 screen\n";
+  else if(c=="about")out+=string("openOS 1.1 for " BOARD "\n9 apps, ")+(TALL?"240 x 320":"320 x 240")+" screen\n";
   else if(c=="clear")cleared=true;
   else if(c=="reboot"){
 #ifndef SIM
