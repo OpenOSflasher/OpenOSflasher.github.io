@@ -40,7 +40,7 @@ Not supported: ESP32-S3 boards, and 3.2 inch or larger screens.
 2. Plug the board in with a USB cable that carries data.
 3. Press **Choose device and install**, pick the new port and press Connect. It takes about two minutes and erases what was on the board.
 
-For an older version, press **Older versions** on that page. You can install it from there or download its installer.
+For an older version, press **Older versions** on that page. You can install it from there.
 
 If no port shows up, the computer needs the CH340 USB driver. If the board does not answer, hold BOOT, press and let go of RST, let go of BOOT, and try again.
 
@@ -52,7 +52,7 @@ Follow the install steps, but turn off **Erase everything on it first** before y
 
 Use the installer page for this. The command line above keeps your files but clears Wi-Fi, the passcode, screen setup and settings.
 
-Version 1.0 called itself 1.4 on the device, so 1.1 is the newer one. To check, open Settings and look at About.
+To see which version you have, open Settings and look at About.
 
 ## First start
 
