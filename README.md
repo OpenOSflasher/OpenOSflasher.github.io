@@ -40,6 +40,8 @@ Not supported: ESP32-S3 boards, and 3.2 inch or larger screens.
 2. Plug the board in with a USB cable that carries data.
 3. Press **Choose device and install**, pick the new port and press Connect. It takes about two minutes and erases what was on the board.
 
+For an older version, press **Older versions** on that page. You can install it from there or download its installer.
+
 If no port shows up, the computer needs the CH340 USB driver. If the board does not answer, hold BOOT, press and let go of RST, let go of BOOT, and try again.
 
 From a command line instead: `python -m esptool write-flash 0x0 firmware/openOS-cyd.bin`
