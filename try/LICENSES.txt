@@ -1,0 +1,2 @@
+MicroPython (micropython.mjs, micropython.wasm): MIT License, Copyright (c) 2013-2024 Damien P. George and others. https://github.com/micropython/micropython/blob/master/LICENSE
+Geist font (geist.woff2): SIL Open Font License 1.1, Copyright (c) 2023 Vercel, in collaboration with basement.studio. https://github.com/vercel/geist-font/blob/main/OFL.txt
