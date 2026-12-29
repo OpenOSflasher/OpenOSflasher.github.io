@@ -11,8 +11,6 @@ New:
 - Daily alarm in the Clock app, with a 5 minute snooze. It is saved when the board restarts.
 - Browser that shows web pages as text and links, with search. No pictures or JavaScript.
 - App Store with 7 small apps, and commands to write your own. See APPS.md.
-- Chess, against the board at three levels or for 2 players. It saves the game by itself.
-- Shortcuts: drag down from the top for Wi-Fi, alarm, brightness, dark mode, sound, a light and more.
 - Terminal commands `lock`, `alarm`, `timer off`, `web`, `rand`, `big`, `text`, `title`, `pick` and `ask`.
 
 Changed:

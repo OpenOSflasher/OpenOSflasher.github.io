@@ -113,9 +113,8 @@ static string normPath(string p,const string&cwd){ if(p.empty())return cwd; if(p
 static bool wifiUp(){ return WiFi.status()==WL_CONNECTED; }
 static string wifiIp(){ return WiFi.localIP().toString().c_str(); }
 static void syncTime(){ configTime(0,0,"pool.ntp.org","time.cloudflare.com","ntp.aliyun.com"); applyTz(); }
-static bool wOff=false; static void wifiOff(){ wOff=true; WiFi.disconnect(true); WiFi.mode(WIFI_OFF); }
-static void wifiStart(){ wOff=false; if(S.ssid.empty())return; WiFi.mode(WIFI_STA); WiFi.begin(S.ssid.c_str(),S.pass.c_str()); }
-static bool wifiJoin(const string&s,const string&p){ wOff=false; WiFi.disconnect(); WiFi.mode(WIFI_STA); WiFi.begin(s.c_str(),p.c_str()); for(int i=0;i<60&&!wifiUp();i++)delay(250); if(!wifiUp())return false; S.ssid=s; S.pass=p; saveSettings(); syncTime(); return true; }
+static void wifiStart(){ if(S.ssid.empty())return; WiFi.mode(WIFI_STA); WiFi.begin(S.ssid.c_str(),S.pass.c_str()); }
+static bool wifiJoin(const string&s,const string&p){ WiFi.disconnect(); WiFi.mode(WIFI_STA); WiFi.begin(s.c_str(),p.c_str()); for(int i=0;i<60&&!wifiUp();i++)delay(250); if(!wifiUp())return false; S.ssid=s; S.pass=p; saveSettings(); syncTime(); return true; }
 static vector<string> wifiScan(){ vector<string> v; WiFi.mode(WIFI_STA); int n=WiFi.scanNetworks(); for(int i=0;i<n;i++){ string s=WiFi.SSID(i).c_str(); if(!s.empty()&&std::find(v.begin(),v.end(),s)==v.end())v.push_back(s); } WiFi.scanDelete(); return v; }
 static void wifiForget(){ WiFi.disconnect(true); S.ssid=S.pass=""; saveSettings(); }
 // hands the page over piece by piece until sink says no. where: the address it ended up at, kind: what the server calls it
@@ -126,7 +125,7 @@ static void httpStream(const string&u,const std::function<bool(const char*,int)>
   uint32_t t=millis(); int n; while((n=esp_http_client_read(h,b.data(),b.size()))>0)if(!sink(b.data(),n)||millis()-t>40000)break; }
 static string httpGet(const string&u,size_t max=6000){ string s,w,k; httpStream(u,[&](const char*b,int n){ s.append(b,n); return s.size()<max; },w,k); return s; }
 #else
-static bool simUp=false; static bool wifiUp(){ return simUp; } static string wifiIp(){ return "192.168.1.20"; } static void syncTime(){} static bool wOff=false; static void wifiStart(){ wOff=false; simUp=!S.ssid.empty(); } static void wifiOff(){ wOff=true; simUp=false; }
+static bool simUp=false; static bool wifiUp(){ return simUp; } static string wifiIp(){ return "192.168.1.20"; } static void syncTime(){} static void wifiStart(){}
 static bool wifiJoin(const string&s,const string&p){ if(p!="secret")return false; S.ssid=s; S.pass=p; return simUp=true; } static vector<string> wifiScan(){ return {"Home Wi-Fi","Cafe","Studio 5G"}; } static void wifiForget(){ simUp=false; S.ssid=""; }
 static std::function<string(string&,string&)> simWeb; // address and kind in, page out
 static void httpStream(const string&u,const std::function<bool(const char*,int)>&sink,string&where,string&kind){ if(!simUp)throw Oops("not on Wi-Fi. Join one in Settings, or: wifi NAME PASSWORD"); where=u; string s=simWeb?simWeb(where,kind):"(simulated page)\n"; for(size_t i=0;i<s.size();i+=700)if(!sink(s.data()+i,std::min<size_t>(700,s.size()-i)))break; }

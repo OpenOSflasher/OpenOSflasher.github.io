@@ -4,9 +4,6 @@
 #include "clockfont.h"
 #include "shell.h"
 #include "web.h"
-#include "chess.h"
-#include "chessart.h"
-#include "panelart.h"
 
 /* ---------- drawing ---------- */
 static const int W=TALL?240:320,H=TALL?320:240,TB=TALL?26:0,BAR=TB+32; // upright screens have a status line above the title
@@ -47,13 +44,13 @@ static bool dirty=true;
 static void hit(int x,int y,int w,int h,int id){ hits.push_back({x,y,w,h,id}); }
 static void button(int x,int y,int w,int h,const string&s,int id,bool on=false,Col ink=0){ bool d=held==id; box(x,y,w,h,8,on?INK:d?LINE:SOFT); text(F_M,x+w/2,y+(h-F_M.line)/2,s,on?BG:ink?ink:INK,C); hit(x,y,w,h,id); }
 
-enum App{HOME,CALC,CLOCK,FILES,TERM,NOTES,PAINT,SET,WEB,STORE,CHESS,EDIT,LOCK}; static const int APPS=10;
-static int app=HOME,backTo=HOME; static const char*NAMES[]={"openOS","Calculator","Clock","Files","Terminal","Notes","Paint","Settings","Browser","App Store","Chess","Edit","Lock"};
-static const uint8_t*ICONS[]={0,I_calc,I_clock,I_files,I_terminal,I_notes,I_paint,I_settings,I_web,I_store,I_chess};
+enum App{HOME,CALC,CLOCK,FILES,TERM,NOTES,PAINT,SET,WEB,STORE,EDIT,LOCK}; static const int APPS=9;
+static int app=HOME,backTo=HOME; static const char*NAMES[]={"openOS","Calculator","Clock","Files","Terminal","Notes","Paint","Settings","Browser","App Store","Edit","Lock"};
+static const uint8_t*ICONS[]={0,I_calc,I_clock,I_files,I_terminal,I_notes,I_paint,I_settings,I_web,I_store};
 static string toastText; static uint32_t toastEnd=0; static void toast(const string&s,int ms=2200){ toastText=s; toastEnd=std::max<uint32_t>(1,millis()+ms); dirty=true; }
 static int64_t now64(){ static uint32_t last=0; static int64_t up=0; uint32_t n=millis(); if(n<last)up+=1LL<<32; last=n; return up+n; } // millis() starts over after 49 days, this does not
 static string ask; static std::function<void()> askYes; // yes or no question
-static const int ID_BACK=9000,ID_YES=9001,ID_NO=9002,ID_STOP=9003,ID_MORE=9004,ID_LOCK=9005,ID_ISLE=9006,ID_SHUT=9007,ID_A=9008,ID_B=9009,ID_CLOCK=9010,ID_PANEL=9012,KEY=8000;
+static const int ID_BACK=9000,ID_YES=9001,ID_NO=9002,ID_STOP=9003,ID_MORE=9004,ID_LOCK=9005,ID_ISLE=9006,ID_SHUT=9007,ID_A=9008,ID_B=9009,ID_CLOCK=9010,KEY=8000;
 static void go(int a);
 static int scroll=0,scrollMax=0; static int LISTH=H-BAR;
 
@@ -67,13 +64,13 @@ static void drawKeys(const char*ok){ int y=H-KBH; cv.fillRect(0,y,W,KBH,(uint32_
 // returns the letter, 8 for delete, 10 for the OK key, 0 when the keyboard handled it itself, -1 if it was not a key
 static int keyOf(int id){ if(id>=KEY+100&&id<KEY+300){ int c=id-KEY-100; if(kbMode==1)kbMode=0; return c; } switch(id){ case K_DEL:return 8; case K_SPACE:return ' '; case K_OK:return 10; case K_SHIFT:kbMode=kbMode==1?0:1; return 0; case K_NUM:kbMode=kbMode>=2?0:2; return 0; case K_SYM:kbMode=kbMode==2?3:2; return 0; } return -1; }
 
-static int titleW=W-90; static string shortDate(const char*); static void drawStatus(){ int b=M5.Power.getBatteryLevel(); if(timeOk())text(F_S,12,7,shortDate("%H:%M"),INK); if(b>=0||wifiUp())text(F_S,W-12,7,b>=0?std::to_string(b)+"%":"Wi-Fi",MID,R); hit(W-78,0,78,TB,ID_PANEL); }
+static int titleW=W-90; static string shortDate(const char*); static void drawStatus(){ int b=M5.Power.getBatteryLevel(); if(timeOk())text(F_S,12,7,shortDate("%H:%M"),INK); if(b>=0||wifiUp())text(F_S,W-12,7,b>=0?std::to_string(b)+"%":"Wi-Fi",MID,R); }
 static void bar(const string&t){ if(TALL)drawStatus(); text(F_B,12,TB+6,fitTo(F_B,t,titleW),INK); hit(W-52,TB,52,36,ID_BACK); Col c=held==ID_BACK?ACC:INK; for(int i=0;i<2;i++){ cv.drawWideLine(W-31,TB+11,W-20,TB+22,1,(uint32_t)c); cv.drawWideLine(W-20,TB+11,W-31,TB+22,1,(uint32_t)c); } cv.drawFastHLine(0,BAR-1,W,(uint32_t)LINE); }
 
-static string nextRing(); static void lock(); static void unlock(); static bool panel,torch;
+static string nextRing(); static void lock(); static void unlock();
 
 /* ---------- apps from the store: small scripts in /apps. The first line is "# Name|version" ---------- */
-struct Mine{ string file,name; int ver; }; static vector<Mine> mine; static int hpage=0; static const int ORDER[]={CALC,CLOCK,NOTES,PAINT,WEB,STORE,CHESS,FILES,SET,TERM},MINE=400,ID_PAGE=9011;
+struct Mine{ string file,name; int ver; }; static vector<Mine> mine; static int hpage=0; static const int ORDER[]={CALC,CLOCK,NOTES,PAINT,WEB,STORE,FILES,SET,TERM},MINE=400,ID_PAGE=9011;
 static void loadMine(){ mine.clear(); for(auto&e:listDir("/apps")){ if(e.dir||e.name.size()<5||e.name.substr(e.name.size()-4)!=".app"||mine.size()>=31)continue; try{ string l=readFile("/apps/"+e.name,80); l=l.substr(0,l.find('\n')); if(l.compare(0,2,"# "))l="# "+e.name.substr(0,e.name.size()-4); auto b=l.find('|'); string n=Shell::trim(l.substr(2,b==string::npos?b:b-2)); mine.push_back({e.name.substr(0,e.name.size()-4),n.empty()?"App":n,b==string::npos?1:atoi(l.c_str()+b+1)}); }catch(Oops&){} } }
 /* ---------- home ---------- */
 static const int PER=TALL?12:8,CW=W/4; static const char*NOTIME=TALL?"Join Wi-Fi to set the time":"Join Wi-Fi in Settings to set the time";
@@ -81,7 +78,7 @@ static void drawHome(){
   int b=M5.Power.getBatteryLevel(); const bool al=S.alarmOn&&timeOk(); if(TALL&&al)text(F_S,12,7,"Alarm "+hhmm(S.alarm),MID); else if(wifiUp())text(F_S,12,7,"Wi-Fi",MID); if(b>=0)text(F_S,W-12,7,std::to_string(b)+"%",MID,R);
   text(F_K,9,31,timeOk()?shortDate("%H:%M"):"--:--",INK); text(F_M,13,87,timeOk()?shortDate("%A, %d %B"):NOTIME,INK); if(!TALL&&al)text(F_S,W-12,69,"Alarm "+hhmm(S.alarm),MID,R);
   int n=APPS+mine.size(),pages=(n+PER-1)/PER; hpage=std::max(0,std::min(hpage,pages-1)); for(int i=0;i<PER&&hpage*PER+i<n;i++){ int k=hpage*PER+i,x=i%4*CW,y=(TALL?118:112)+i/4*(TALL?67:64),id=k<APPS?ORDER[k]:MINE+k-APPS; string t=k<APPS?NAMES[id]:mine[k-APPS].name; box(x+CW/2-21,y,42,42,12,held==id?LINE:SOFT); if(k<APPS)shade(ICONS[id],x+CW/2-14,y+7,ICON,ICON,INK); else text(F_B,x+CW/2,y+10,string(1,toupper((unsigned char)t[0])),ACC,C); text(F_S,x+CW/2,y+44,fitTo(F_S,t,TALL?60:78),INK,C); hit(x,y-4,CW,64,id); }
-  hit(0,28,W,80,ID_LOCK); hit(W-78,0,78,28,ID_PANEL); if(pages>1){ for(int i=0;i<pages;i++){ int x=W-16-(pages-1-i)*14; if(i==hpage)cv.fillSmoothCircle(x,97,4,(uint32_t)ACC); else cv.fillSmoothCircle(x,97,3,(uint32_t)MID); } hit(W-90,80,90,28,ID_PAGE); }
+  hit(0,28,W,80,ID_LOCK); if(pages>1){ for(int i=0;i<pages;i++){ int x=W-16-(pages-1-i)*14; if(i==hpage)cv.fillSmoothCircle(x,97,4,(uint32_t)ACC); else cv.fillSmoothCircle(x,97,3,(uint32_t)MID); } hit(W-90,80,90,28,ID_PAGE); }
 }
 
 /* ---------- calculator ---------- */
@@ -117,7 +114,7 @@ static const int RY=TALL?40:0; static void drawRing(){ hits.clear(); noclip(); c
 static int lockFrom=HOME,lockScroll=0; static uint32_t touched=0,lockedAt=0; static bool fresh=false; static void leave();
 static int pad=0; static string code_,code1,padSay; enum{P_NONE,P_OPEN,P_OLD,P_NEW,P_AGAIN}; // the passcode pad: open the phone, check the old one, pick a new one, repeat it
 static void padOpen(int p){ pad=p; code_=padSay=""; if(p!=P_AGAIN)code1=""; dirty=true; }
-static void lock(){ if(app==LOCK)return; panel=torch=false; leave(); ask=""; cardAt=0; held=-1; padOpen(0); lockFrom=app; lockScroll=scroll; app=LOCK; fresh=true; lockedAt=millis(); dirty=true; }
+static void lock(){ if(app==LOCK)return; leave(); ask=""; cardAt=0; held=-1; padOpen(0); lockFrom=app; lockScroll=scroll; app=LOCK; fresh=true; lockedAt=millis(); dirty=true; }
 static void unlock(){ padOpen(0); app=lockFrom; scroll=lockScroll; touched=millis(); dirty=true; }
 static void wantOpen(){ if(S.pin.empty())unlock(); else padOpen(P_OPEN); }
 static void drawLock(){ int b=M5.Power.getBatteryLevel(); if(b>=0)text(F_S,W-12,8,std::to_string(b)+"%",MID,R); text(F_S,12,8,"openOS",MID); if(TALL){ text(F_H,W/2-3,44,timeOk()?shortDate("%H"):"--",INK,C); text(F_H,W/2-3,130,timeOk()?shortDate("%M"):"--",INK,C); } else text(F_H,W/2-3,52,timeOk()?shortDate("%H:%M"):"--:--",INK,C); text(F_M,W/2,TALL?228:152,timeOk()?shortDate("%A, %d %B"):NOTIME,MID,C); string n=nextRing(); if(!n.empty())text(F_B,W/2,TALL?254:180,n,ACC,C); text(F_S,W/2,TALL?292:216,"Tap to open",MID,C); hit(0,0,W,H,1); }
@@ -141,7 +138,7 @@ static int live(float&part,string&t){ part=-1; if((tEnd||tLeft)&&!(app==CLOCK&&c
 static struct Ui{ bool on=false,quit=false,typing=false,shown=false; int next=-1,got=-1; string name,big,text,ask,in; vector<string> keys; } ui; // the screen a store app draws on
 static string wTitle; static bool wKb=false,wBusy=false; static string title(){ return ui.on&&app!=LOCK?ui.name:app==EDIT?(editPath.empty()?"New note":baseOf(editPath)):app==SET&&page?(page==3?"Passcode":"Wi-Fi"):app==WEB&&!wTitle.empty()&&!wKb&&!wBusy?wTitle:NAMES[app]; }
 static const int CARDH=TALL?134:88,PK=TALL?88:42; static const Font&sayFont(){ return TALL&&tw(F_M,toastText)>W-40?F_S:F_M; }
-static void aimIsle(){ Isle n; bool bare=(app==HOME&&!ui.on)||app==LOCK||panel; if(pad){ n.kind=I_NONE; n.w=n.h=0; } else if(saying()){ n.kind=I_SAY; const Font&f=sayFont(); n.t=fitTo(f,toastText,W-40); n.w=tw(f,n.t)+28; n.h=28; } else { n.kind=live(n.part,n.t); if(cardAt){ n.w=W-16; n.h=CARDH; } else if(n.kind!=I_IDLE){ n.w=tw(F_M,n.t)+(n.kind==I_WATCH?22:38); n.h=24; } else if(!TALL&&!bare&&app!=WEB&&tw(F_B,title())>114){ n.kind=I_NONE; n.w=n.h=0; } }
+static void aimIsle(){ Isle n; bool bare=(app==HOME&&!ui.on)||app==LOCK; if(pad){ n.kind=I_NONE; n.w=n.h=0; } else if(saying()){ n.kind=I_SAY; const Font&f=sayFont(); n.t=fitTo(f,toastText,W-40); n.w=tw(f,n.t)+28; n.h=28; } else { n.kind=live(n.part,n.t); if(cardAt){ n.w=W-16; n.h=CARDH; } else if(n.kind!=I_IDLE){ n.w=tw(F_M,n.t)+(n.kind==I_WATCH?22:38); n.h=24; } else if(!TALL&&!bare&&app!=WEB&&tw(F_B,title())>114){ n.kind=I_NONE; n.w=n.h=0; } }
   titleW=TALL||n.kind==I_NONE?W-90:n.kind==I_SAY||cardAt?114:W/2-n.w/2-20; if(n.w!=isle.w||n.h!=isle.h){ if(abs(n.w-isle.w)<14&&n.h==isle.h){ isW=fromW=n.w; } else { fromW=isW; fromH=isH; isAt=frameAt; grown=false; } } isle=n;
   float p=grown?1:std::min(1.f,(frameAt-isAt)/240.f); if(p>=1){ grown=true; fromW=isW=n.w; fromH=isH=n.h; } else { float e=1-(1-p)*(1-p)*(1-p); isW=fromW+(n.w-fromW)*e; isH=fromH+(n.h-fromH)*e; } }
 static void snapIsle(){ isAt=frameAt=0; grown=true; } // for a message right before something slow
@@ -154,7 +151,7 @@ static void drawIsle(){ int w=isW,h=isH; if(w<8||h<8)return; int x=(W-w)/2,y=h>2
   if(k==I_TIMER){ pillKey(TALL?18:168,TALL?99:68,tLeft?"Resume":"Pause",ID_A,true); pillKey(TALL?123:241,TALL?99:61,"Cancel",ID_B); } else if(k==I_SNOOZE)pillKey(TALL?18:190,TALL?204:110,"Stop alarm",ID_A,true); else if(k==I_WATCH)pillKey(TALL?18:212,TALL?204:88,"Stop",ID_A,true); else if(k==I_SOON)pillKey(TALL?18:212,TALL?204:88,"Turn off",ID_A); else if(TALL){ pillKey(18,in?99:204,"5 min timer",ID_A,true); if(in)pillKey(123,99,"Lock",ID_B); } else { pillKey(in?156:204,in?80:96,in?"5 min":"5 min timer",ID_A,true); if(in)pillKey(242,58,"Lock",ID_B); } }
 static void actIsle(int id){ int k=isle.kind; cardAt=std::max<uint32_t>(1,millis()); if(id==ID_ISLE)return; if(id==ID_CLOCK){ cardAt=0; if(app==LOCK)return; ctab=k==I_TIMER?2:k==I_WATCH?3:k==I_SNOOZE||k==I_SOON?1:0; go(CLOCK); return; }
   if(k==I_TIMER){ if(id==ID_B){ stopTimer(); cardAt=0; } else if(tEnd){ tLeft=std::max<int64_t>(1,tEnd-now64()); tEnd=0; } else { tEnd=now64()+tLeft; tLeft=0; } } else if(k==I_SNOOZE){ snooze=0; cardAt=0; } else if(k==I_WATCH){ swAcc+=now64()-swRun; swRun=0; cardAt=0; } else if(k==I_SOON){ setAlarm(-1); cardAt=0; } else if(id==ID_A)startTimer(300); else { cardAt=0; lock(); } }
-static void setLight(){ static int now=-1; int v=torch&&!ringing?255:ringing?std::max(S.bright,200):app==LOCK&&millis()-lockedAt>30000?std::max(12,S.bright/3):S.bright; if(v!=now){ now=v; M5.Display.setBrightness(v); } }
+static void setLight(){ static int now=-1; int v=ringing?std::max(S.bright,200):app==LOCK&&millis()-lockedAt>30000?std::max(12,S.bright/3):S.bright; if(v!=now){ now=v; M5.Display.setBrightness(v); } }
 
 #ifdef LOWMEM
 #define EDITCAP 6000
@@ -261,23 +258,6 @@ static void drawPaint(){ int y=H-FOOT; if(!needPic()){ text(F_M,W/2,110,"Not eno
 static void actPaint(int id){ if(id<7)pc=id; else if(id<13)ps_=id-10; else { try{ savePic(); }catch(Oops&e){ toast(e.what()); return; } picPath=""; wipePic(); } }
 static void stroke(int x,int y){ if(!needPic())return; y-=BAR; int r=1+ps_*3; if(px_<0){ px_=x;py_=y; } int n=std::max(1,std::max(abs(x-px_),abs(y-py_))); for(int i=0;i<=n;i++)blob(px_+(x-px_)*i/n,py_+(y-py_)*i/n,r); px_=x;py_=y; picUsed=true; dirty=true; }
 
-/* ---------- chess ---------- */
-static Chess*ck=nullptr; static int lev=1,csel=-1,cst=0; static bool cBusy=false; static string cOld; static vector<int> cTo; static const char*LEV[]={"Easy","Normal","Hard","2 players"}, *CSAVE="/home/.chess"; // cOld is the game before New, so Undo can bring it back
-static const int SQ=TALL?28:26,CX=TALL?8:0,CY=TALL?BAR+3:BAR;
-static uint32_t chessRnd(){ return (uint32_t)random(0x7fffffff); }
-static void chessSave(){ try{ writeFile(CSAVE,std::to_string(lev)+ck->log); }catch(Oops&){} }
-static void chessTurn(){ csel=-1; cTo.clear(); cst=ck->state(); if(!cst&&lev<3&&ck->side<0){ cBusy=true; toastEnd=0; draw(); Chess::Mv m{}; try{ ck->clock=[]{ return (uint32_t)millis(); }; m=ck->think(lev,chessRnd,1500); }catch(std::exception&){ m=ck->moves()[0]; } cBusy=false; ck->move(m.a,m.b); cst=ck->state(); beep(900,20); } chessSave(); dirty=true; }
-static void chessOpen(){ csel=-1; cTo.clear(); if(ck)return; ck=new Chess; string s; try{ if(exists(CSAVE))s=readFile(CSAVE,6000); }catch(Oops&){} if(!s.empty()&&s[0]>='0'&&s[0]<'4')lev=s[0]-'0'; if(s.size()>1&&!ck->load(s.substr(1)))ck->reset(); cst=ck->state(); if(!cst&&lev<3&&ck->side<0)chessTurn(); }
-static string chessSay(){ static const char*D[]={"","","Draw: no moves left","Draw: same 3 times","Draw: 50 quiet moves","Draw: too few pieces"}; bool w=ck->side>0; if(cBusy)return "Thinking..."; if(cst==Chess::MATE)return lev==3?w?"Mate, Black won":"Mate, White won":w?"Checkmate, you lost":"Checkmate, you won"; if(cst)return D[cst]; return string(lev==3?w?"White to move":"Black to move":"Your move")+(ck->check()?", check":""); }
-static void drawChess(){ if(!ck)return; int la=-1,lb=-1; auto&g=ck->log; if(g.size()>3){ const char*p=g.data()+g.size()-4; la=(p[1]-'1')*16+p[0]-'a'; lb=(p[3]-'1')*16+p[2]-'a'; } const int bad=cst==Chess::MATE||(!cBusy&&ck->check())?ck->king[ck->side<0]:-1;
-  for(int i=0;i<64;i++){ int f=i&7,r=i>>3,s=r*16+f,x=CX+f*SQ,y=CY+(7-r)*SQ,p=ck->q[s]; bool lt=(f+r)&1,on=s==la||s==lb; cv.fillRect(x,y,SQ,SQ,(uint32_t)(s==csel||s==bad?0xE5341D:on?lt?0xF2C4BB:0xD99B8F:lt?0xE6E6E6:0xA6A6A6)); const int o=(SQ-24)/2,k=abs(p); if(p){ shade(PIECE[0][k],x+o,y+o,24,24,p>0?0xFFFFFF:0xEEEEEE); shade(PIECE[p>0?1:2][k],x+o,y+o,24,24,0x111111); }
-    if(std::find(cTo.begin(),cTo.end(),s)!=cTo.end()){ if(p){ const uint32_t c=0xE5341D; cv.fillRect(x,y,SQ,3,c); cv.fillRect(x,y+SQ-3,SQ,3,c); cv.fillRect(x,y,3,SQ,c); cv.fillRect(x+SQ-3,y,3,SQ,c); } else cv.fillSmoothCircle(x+SQ/2,y+SQ/2,4,(uint32_t)0xE5341D); } hit(x,y,SQ,SQ,s); }
-  const bool any=!g.empty()||!cOld.empty(); if(TALL){ text(F_S,CX,H-22,fitTo(F_S,chessSay(),W-CX-104),cst||bad>=0?ACC:INK); button(W-98,H-31,90,28,LEV[lev],202); button(W-162,TB+3,50,25,"New",200); button(W-108,TB+3,50,25,"Undo",201,false,any?0:MID); }
-  else { int y=BAR+8; for(auto&l:wrap(F_M,chessSay(),98)){ text(F_M,216,y,l,cst||bad>=0?ACC:INK); y+=20; } button(214,H-114,100,34,LEV[lev],202); button(214,H-76,100,34,"Undo",201,false,any?0:MID); button(214,H-38,100,34,"New",200); } }
-static void actChess(int id){ if(!ck)return; if(id==200){ if(!ck->log.empty())cOld=ck->log; ck->reset(); chessTurn(); return; } if(id==202){ lev=(lev+1)%4; chessTurn(); return; }
-  if(id==201){ if(ck->log.empty()){ if(cOld.empty())return; ck->load(cOld); cOld=""; } else ck->undo(lev<3&&ck->side>0?2:1); chessTurn(); return; } if(id<0||id>119||id&0x88||cst)return;
-  if(std::find(cTo.begin(),cTo.end(),id)!=cTo.end()){ if(ck->move(csel,id)){ cOld=""; beep(700,20); chessTurn(); } return; } bool again=id==csel; csel=-1; cTo.clear(); if(!again&&ck->q[id]*ck->side>0){ csel=id; for(auto&m:ck->moves())if(m.a==id)cTo.push_back(m.b); } }
-
 #ifdef LOWMEM
 static void strips(void(*f)(),int to=H);
 static void lookPage(){ noclip(); cv.fillScreen((uint32_t)0xFFFFFF); text(F_B,W/2,10,"Does this look right?",0x111111,C); text(TALL?F_S:F_M,W/2,36,"White background, red then blue square",0x111111,C); cv.fillRect(W/2-60,66,50,50,(uint32_t)0xE5341D); cv.fillRect(W/2+10,66,50,50,(uint32_t)0x2F6FE0);
@@ -317,36 +297,20 @@ static void actSet(int id){ if(page==2){ int k=keyOf(id); if(k==8){ if(!pass_.em
   switch(id){ case 11:return; case 14:padOpen(S.pin.empty()?P_NEW:P_OLD); return; case 13:S.lock=S.lock==0?1:S.lock==1?5:S.lock==5?15:0; break; case 0:S.dark=!S.dark; theme(); break; case 1:S.bright=std::max(25,S.bright-26); break; case 2:S.bright=std::min(255,S.bright+26); break; case 3:S.sound=!S.sound; beep(); break; case 4:toast("Looking for networks...",15000); snapIsle(); draw(); nets=wifiScan(); toastEnd=0; page=1; scroll=0; return; case 5:case 6:S.tz=std::max(-720,std::min(840,S.tz+(id==5?-30:30))); applyTz(); break; case 7:case 8:case 9:case 10:{ time_t t=timeOk()?time(nullptr):1798761600; setClock(t+(id<9?3600:60)*(id&1?-1:1)); break; } } if(id>=5&&id<=10)alarmDone=time(nullptr)/60; // changing the time never sets the alarm off
   M5.Display.setBrightness(S.bright); saveSettings(); }
 
-/* ---------- shortcuts: drag down from the top, or tap the top right corner ---------- */
-static bool sliding=false; static const int ID_PSHUT=9013,QK=9020; enum{Q_WIFI,Q_ALARM,Q_DARK,Q_SOUND,Q_TORCH,Q_LOCK,Q_TIMER,Q_CALC,Q_CHESS,Q_SET};
-static const int QW=TALL?224:304,QX=8,QY=TALL?36:30,QH=TALL?52:40,SY=QY+QH+(TALL?10:6),SH=TALL?46:34,QR=SY+SH+(TALL?12:6),QC=QW/4,QD=TALL?48:42,QS=TALL?74:64; // where the two wide buttons, the slider and the round buttons sit
-static void panelOpen(){ if(panel||torch||app==LOCK||pad||ringing)return; panel=true; cardAt=0; ask=""; held=-1; dirty=true; }
-static void slideTo(int x){ S.bright=std::max(25,std::min(255,(x-QX-20)*255/(QW-40))); }
-static void drawPanel(){ hits.clear(); noclip(); cv.fillScreen((uint32_t)BG); hit(0,0,W,H,ID_PSHUT); if(TALL)drawStatus(); auto look=[](int id,bool on)->Col{ return held==QK+id?LINE:on?INK:SOFT; };
-  for(int i=0;i<2;i++){ const int w=(QW-8)/2,x=QX+i*(w+8); bool on=i?S.alarmOn:wifiUp(); Col c=on&&held!=QK+i?BG:INK; box(x,QY,w,QH,QH/2,look(i,on)); shade(i?I_bell:I_wifi,x+(TALL?9:12),QY+(QH-28)/2,28,28,c); const int tx=x+(TALL?41:48),tr=w-(TALL?48:60); string b=i?hhmm(S.alarm)+(S.alarmOn?"":" off"):on?S.ssid:wOff?"Off":S.ssid.empty()?"Set up":"Joining..."; text(F_M,tx,QY+QH/2-(TALL?20:18),i?"Alarm":"Wi-Fi",c); text(F_S,tx,QY+QH/2+(TALL?2:1),fitTo(F_S,b,tr),c); hit(x,QY,w,QH,QK+i); }
-  box(QX,SY,QW,SH,SH/2,SOFT); const int f=SH+(QW-SH)*(S.bright-25)/230; box(QX,SY,f,SH,SH/2,INK); shade(I_sun,QX+(SH-28)/2,SY+(SH-28)/2,28,28,BG);
-  static const char*N[]={"Dark","Sound","Light","Lock","Timer","Calculator","Chess","Settings"}; static const uint8_t*const P[]={I_moon,I_sound,I_torch,I_lock,I_timer,I_calc,I_chess,I_settings};
-  for(int i=0;i<8;i++){ int x=QX+i%4*QC+QC/2,y=QR+i/4*QS,id=Q_DARK+i; bool on=id==Q_DARK?S.dark:id==Q_SOUND&&S.sound; box(x-QD/2,y,QD,QD,QD/2,look(id,on)); shade(P[i],x-14,y+(QD-28)/2,28,28,on&&held!=QK+id?BG:INK); text(F_S,x,y+QD+3,N[i],INK,C); hit(x-QC/2,y-2,QC,QS-2,QK+id); } }
-static void actPanel(int id){ if(id==ID_PSHUT||id==ID_BACK){ panel=false; return; } id-=QK; if(id<0||id>Q_SET)return; switch(id){
-  case Q_WIFI:if(S.ssid.empty()){ go(SET); return; } if(wifiUp()||!wOff)wifiOff(); else wifiStart(); break;
-  case Q_ALARM:setAlarm(S.alarmOn?-1:S.alarm); break; case Q_DARK:S.dark=!S.dark; theme(); saveSettings(); break; case Q_SOUND:S.sound=!S.sound; saveSettings(); beep(); break;
-  case Q_TORCH:panel=false; torch=true; break; case Q_LOCK:lock(); break; case Q_TIMER:ctab=2; go(CLOCK); break; case Q_CALC:go(CALC); break; case Q_CHESS:go(CHESS); break; case Q_SET:go(SET); break; } }
-
 /* ---------- moving between screens ---------- */
 static void leave(){ try{ if(app==EDIT)saveEdit(); if(app==PAINT)savePic(); }catch(Oops&e){ toast(e.what()); } }
-static void go(int a){ panel=false; if(ui.on){ ui.quit=true; ui.next=a; return; } if(a!=app)leave(); app=a; scroll=0; dirty=true; if(a==FILES||a==NOTES){ loadList(); titles.clear(); if(a==NOTES)for(auto&e:list_)titles.push_back(noteTitle("/notes/"+e.name)); } if(a==TERM){ kb=true;kbMode=0;scroll=1<<20; } if(a==SET)page=0; if(a==HOME)loadMine(); if(a==WEB)wKb=false; if(a==CHESS)chessOpen(); if(a==STORE){ loadMine(); loadShop(); }
+static void go(int a){ if(ui.on){ ui.quit=true; ui.next=a; return; } if(a!=app)leave(); app=a; scroll=0; dirty=true; if(a==FILES||a==NOTES){ loadList(); titles.clear(); if(a==NOTES)for(auto&e:list_)titles.push_back(noteTitle("/notes/"+e.name)); } if(a==TERM){ kb=true;kbMode=0;scroll=1<<20; } if(a==SET)page=0; if(a==HOME)loadMine(); if(a==WEB)wKb=false; if(a==STORE){ loadMine(); loadShop(); }
 #ifdef LOWMEM
   if(a==PAINT&&!bits&&!picPath.empty()){ string p=picPath; try{ openPic(p); }catch(Oops&){ picPath=""; } }
 #endif
 }
-static void act(int id){ dirty=true; if(torch&&!ringing){ torch=false; return; } if(pad&&!ringing){ actPad(id); return; } if(id==ID_YES){ auto f=askYes; ask=""; if(f)f(); return; } if(id==ID_NO){ ask=""; return; }
+static void act(int id){ dirty=true; if(pad&&!ringing){ actPad(id); return; } if(id==ID_YES){ auto f=askYes; ask=""; if(f)f(); return; } if(id==ID_NO){ ask=""; return; }
   if(id==ID_STOP||id==ID_MORE){ int w=ringing; ringing=QUIET; if(id==ID_MORE){ if(w==TIMER)startTimer(60); else snooze=now64()+300000; } touched=lockedAt=millis(); return; }
   if(id==ID_LOCK){ lock(); return; } if(id==ID_SHUT){ cardAt=0; return; } if(id>=ID_ISLE&&id<=ID_CLOCK){ actIsle(id); return; }
-  if(id==ID_PANEL){ panelOpen(); return; } if(panel){ actPanel(id); return; }
   if(ui.on&&app!=LOCK){ actUi(id); return; } if(id==ID_PAGE){ hpage=(hpage+1)%((APPS+(int)mine.size()+PER-1)/PER); return; }
   if(id==ID_BACK){ if(app==WEB&&wKb){ wKb=false; return; } if(app==SET&&page){ page=page==3?0:page-1; scroll=0; } else if(app==EDIT)go(backTo==NOTES||backTo==FILES||backTo==TERM?backTo:HOME); else if(app==FILES&&dir!="/home"&&dir!="/"){ dir=dirOf(dir); scroll=0; loadList(); } else go(HOME); return; }
-  try{ switch(app){ case HOME:if(id>=MINE)runApp(id-MINE); else go(id); break; case WEB:actWeb(id); break; case STORE:actShop(id); break; case CALC:actCalc(id); break; case CLOCK:actClock(id); break; case FILES:case NOTES:actList(id); break; case TERM:actTerm(id); break; case PAINT:actPaint(id); break; case CHESS:actChess(id); break; case SET:actSet(id); break; case EDIT:actEdit(id); break; case LOCK:wantOpen(); break; } }catch(Oops&e){ toast(e.what()); }catch(std::exception&){ toast("Not enough memory for that"); } }
-static void paintAll(){ float g=ringing?(frameAt-ringFrom)/260.f:1; if(ringing&&g>=1){ drawRing(); return; } if(torch&&!ringing){ hits.clear(); noclip(); cv.fillScreen((uint32_t)0xFFFFFFu); text(F_S,W/2,H-26,"Tap to turn off",0x6A6A6A,C); hit(0,0,W,H,ID_PSHUT); return; } hits.clear(); noclip(); cv.fillScreen((uint32_t)BG); if(panel)drawPanel(); else if(pad)drawPad(); else if(app==LOCK)drawLock(); else if(ui.on){ drawUi(); bar(ui.name); } else if(app==HOME)drawHome(); else { switch(app){ case CALC:drawCalc(); break; case CLOCK:drawClock(); break; case FILES:case NOTES:drawList(); break; case TERM:drawTerm(); break; case PAINT:drawPaint(); break; case CHESS:drawChess(); break; case SET:drawSet(); break; case EDIT:drawEdit(); break; case WEB:drawWeb(); break; case STORE:drawShop(); break; } bar(title()); }
+  try{ switch(app){ case HOME:if(id>=MINE)runApp(id-MINE); else go(id); break; case WEB:actWeb(id); break; case STORE:actShop(id); break; case CALC:actCalc(id); break; case CLOCK:actClock(id); break; case FILES:case NOTES:actList(id); break; case TERM:actTerm(id); break; case PAINT:actPaint(id); break; case SET:actSet(id); break; case EDIT:actEdit(id); break; case LOCK:wantOpen(); break; } }catch(Oops&e){ toast(e.what()); }catch(std::exception&){ toast("Not enough memory for that"); } }
+static void paintAll(){ float g=ringing?(frameAt-ringFrom)/260.f:1; if(ringing&&g>=1){ drawRing(); return; } hits.clear(); noclip(); cv.fillScreen((uint32_t)BG); if(pad)drawPad(); else if(app==LOCK)drawLock(); else if(ui.on){ drawUi(); bar(ui.name); } else if(app==HOME)drawHome(); else { switch(app){ case CALC:drawCalc(); break; case CLOCK:drawClock(); break; case FILES:case NOTES:drawList(); break; case TERM:drawTerm(); break; case PAINT:drawPaint(); break; case SET:drawSet(); break; case EDIT:drawEdit(); break; case WEB:drawWeb(); break; case STORE:drawShop(); break; } bar(title()); }
   if(ringing){ g=1-(1-g)*(1-g); int w=isW+(W-isW)*g,h=isH+(H-isH)*g; box((W-w)/2,(int)(4*(1-g)),w,h,std::min(18,h/2),0xE5341D); hits.clear(); hit(0,128+RY,W,64,ID_STOP); hit(0,194+RY,W,46,ID_MORE); return; } // the island grows until it fills the screen
   drawIsle();
   if(!ask.empty()){ hits.clear(); const int o=TALL?40:0,bw=W/2-40; box(20,70+o,W-40,100,12,INK); text(F_B,W/2,86+o,fitTo(F_B,ask,W-70),BG,C); box(34,122+o,bw,36,8,S.dark?0xD0D0D0:0x3A3A3A); text(F_M,34+bw/2,130+o,"Cancel",BG,C); hit(34,118+o,bw,44,ID_NO); box(W/2+6,122+o,bw,36,8,ACC); text(F_M,W/2+6+bw/2,130+o,"Delete",0xFFFFFF,C); hit(W/2+6,118+o,bw,44,ID_YES); }
@@ -379,12 +343,11 @@ static int sx_,sy_,lastY,endX; static bool moved=false,repeated=false; static ui
 static bool isKey(int id){ return id>=KEY&&id<ID_BACK; }
 static void press(int x,int y){ touched=lockedAt=millis(); fresh=false; sx_=x;sy_=lastY=y;endX=x;moved=repeated=false;downAt=repAt=millis();px_=-1;held=-1; for(auto&h:hits)if(x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h){ held=h.id; if(h.id==ID_BACK)break; } // later ones sit on top
   if(cardAt&&held==ID_SHUT){ cardAt=0; fresh=true; } // any touch outside the open island closes it, and does nothing else
-  if(panel&&!ringing&&!cardAt&&y>=SY&&y<SY+SH){ sliding=true; held=-1; slideTo(x); dirty=true; return; }
   if(saying())toastEnd=0;
-  if(app==PAINT&&!panel&&!torch&&!ui.on&&!ringing&&!pad&&ask.empty()&&y>=BAR&&y<H-FOOT&&held<0)stroke(x,y); if(isKey(held)){ beep(1500,8); act(held); } dirty=true; }
-static void drag(int x,int y){ touched=millis(); if(ringing||pad)return; if(sliding){ slideTo(x); dirty=true; return; } if(panel){ if(abs(y-sy_)>8||abs(x-sx_)>12){ moved=true; if(held>=0&&held!=ID_PSHUT)held=-1; dirty=true; } if(sy_-y>45){ panel=false; held=-1; } return; } if(!torch&&!cardAt&&app!=LOCK&&sy_<28&&y-sy_>30&&y-sy_>abs(x-sx_)){ panelOpen(); return; } if(app==PAINT&&px_>=0){ stroke(x,std::max(BAR,std::min(H-FOOT-1,y))); return; } if(isKey(held))return; endX=x; if(!moved&&(abs(y-sy_)>8||abs(x-sx_)>12)){ moved=true; held=-1; dirty=true; } if(moved&&!ui.on&&(app==FILES||app==NOTES||app==TERM||app==EDIT||app==SET||app==WEB||app==STORE)&&sy_>=BAR){ scroll=std::max(0,std::min(scrollMax,scroll+lastY-y)); lastY=y; dirty=true; } }
+  if(app==PAINT&&!ui.on&&!ringing&&!pad&&ask.empty()&&y>=BAR&&y<H-FOOT&&held<0)stroke(x,y); if(isKey(held)){ beep(1500,8); act(held); } dirty=true; }
+static void drag(int x,int y){ touched=millis(); if(ringing||pad)return; if(app==PAINT&&px_>=0){ stroke(x,std::max(BAR,std::min(H-FOOT-1,y))); return; } if(isKey(held))return; endX=x; if(!moved&&(abs(y-sy_)>8||abs(x-sx_)>12)){ moved=true; held=-1; dirty=true; } if(moved&&!ui.on&&(app==FILES||app==NOTES||app==TERM||app==EDIT||app==SET||app==WEB||app==STORE)&&sy_>=BAR){ scroll=std::max(0,std::min(scrollMax,scroll+lastY-y)); lastY=y; dirty=true; } }
 static void hold(){ if(held==K_DEL&&millis()-downAt>450&&millis()-repAt>70){ repAt=millis(); act(K_DEL); } if(stepper(held)&&millis()-downAt>450&&millis()-repAt>90){ repAt=millis(); repeated=true; act(held); } }
-static void release(){ int id=held; held=-1; px_=-1; dirty=true; if(sliding){ sliding=false; saveSettings(); return; } if(sy_>=H)return; if(app==LOCK&&!ringing&&!pad&&!cardAt&&id<0&&moved&&!fresh){ wantOpen(); return; } if(app==HOME&&!panel&&!torch&&!ui.on&&!ringing&&moved&&abs(endX-sx_)>40){ hpage=std::max(0,hpage+(endX<sx_?1:-1)); return; } if(id>=0&&!moved&&!repeated&&!isKey(id))act(id); if(app==CLOCK&&ctab==1)saveSettings(); }
+static void release(){ int id=held; held=-1; px_=-1; dirty=true; if(sy_>=H)return; if(app==LOCK&&!ringing&&!pad&&!cardAt&&id<0&&moved&&!fresh){ wantOpen(); return; } if(app==HOME&&!ui.on&&!ringing&&moved&&abs(endX-sx_)>40){ hpage=std::max(0,hpage+(endX<sx_?1:-1)); return; } if(id>=0&&!moved&&!repeated&&!isKey(id))act(id); if(app==CLOCK&&ctab==1)saveSettings(); }
 
 static void boot(){
   M5.Speaker.setVolume(90); loadSettings(); theme(); applyTz(); clockFromChip(); mountDisk(); for(auto d:{"/home","/notes","/pictures","/apps"})if(!isDir(d))mkdir(real(d).c_str(),0755);
@@ -414,10 +377,10 @@ static void ticks(){ static uint32_t t=0; static int sec=-1; uint32_t n=millis()
   if(snooze&&N>=snooze){ snooze=0; if(S.alarmOn)ring(ALARM); }
   if(S.alarmOn&&timeOk()){ long m=time(nullptr)/60; static long seen=0; for(long k=m>seen&&m-seen<=30?seen+1:m;k<=m;k++)if(k>alarmDone||m<alarmDone){ time_t q=(time_t)k*60; struct tm g; localtime_r(&q,&g); if(g.tm_hour*60+g.tm_min==S.alarm){ alarmDone=m; snooze=0; ring(ALARM); break; } } seen=m; } // also looks at minutes that passed while something slow was running
   if(ringing&&n-ringAt>=200){ ringAt=n; int k=rings++%8; if(k<6&&k%2==0)M5.Speaker.tone(ringing==ALARM?1047:880,150); if((int32_t)(n-ringFrom)>(ringing==ALARM?300000:60000)){ bool a=ringing==ALARM; ringing=QUIET; toast(a?"The alarm rang":"The timer rang",3600000); } } // three beeps and a rest
-  if(S.lock&&app!=LOCK&&!ringing&&!torch&&n-touched>(uint32_t)S.lock*60000)lock();
+  if(S.lock&&app!=LOCK&&!ringing&&n-touched>(uint32_t)S.lock*60000)lock();
   if(cardAt&&n-touched>6000&&n-cardAt>6000){ cardAt=0; top=true; } if(pad&&app==LOCK&&n-touched>20000)padOpen(0);
   setLight();
-  if(toastEnd&&!saying()){ toastEnd=0; top=true; } int s=time(nullptr); if(s!=sec){ sec=s; if(app==HOME||app==CLOCK||app==LOCK||ringing||panel)dirty=true; else if((TALL&&s%60==0)||cardAt||tEnd||snooze||swRun||S.alarmOn)top=true; } if(app==CLOCK&&ctab==3&&swRun&&n-t>90){ t=n; dirty=true; } }
+  if(toastEnd&&!saying()){ toastEnd=0; top=true; } int s=time(nullptr); if(s!=sec){ sec=s; if(app==HOME||app==CLOCK||app==LOCK||ringing)dirty=true; else if((TALL&&s%60==0)||cardAt||tEnd||snooze||swRun||S.alarmOn)top=true; } if(app==CLOCK&&ctab==3&&swRun&&n-t>90){ t=n; dirty=true; } }
 #ifndef SIM
 #include <esp_sntp.h>
 #ifdef CYD
@@ -450,7 +413,7 @@ static void fingers(){
   M5.update(); auto d=M5.Touch.getDetail(); static bool down=false; int ox=(M5.Display.width()-W)/2,oy=(M5.Display.height()-H)/2;
   if(d.isPressed()){ int x=d.x-ox,y=d.y-oy; if(!down){ down=true; press(x,y); } else { drag(x,y); hold(); } } else if(down){ down=false; release(); }
   // the round buttons under a Core2 screen: left goes back, middle goes home
-  if(M5.BtnA.wasClicked()){ touched=millis(); ask=""; if(ringing)act(ID_STOP); else if(pad)act(ID_SHUT); else if(app==LOCK)wantOpen(); else if(app==HOME&&!ui.on&&!panel&&!torch)lock(); else act(ID_BACK); } if(M5.BtnB.wasClicked()){ touched=millis(); ask=""; if(ringing)act(ID_STOP); else if(app==LOCK){ if(!pad)wantOpen(); } else { padOpen(0); cardAt=0; go(HOME); } }
+  if(M5.BtnA.wasClicked()){ touched=millis(); ask=""; if(ringing)act(ID_STOP); else if(pad)act(ID_SHUT); else if(app==LOCK)wantOpen(); else if(app==HOME&&!ui.on)lock(); else act(ID_BACK); } if(M5.BtnB.wasClicked()){ touched=millis(); ask=""; if(ringing)act(ID_STOP); else if(app==LOCK){ if(!pad)wantOpen(); } else { padOpen(0); cardAt=0; go(HOME); } }
   if(ntpDone){ ntpDone=false; setClock(time(nullptr)); dirty=true; } // keep the clock chip right too
 }
 void loop(){
