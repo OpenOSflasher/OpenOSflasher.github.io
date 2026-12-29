@@ -94,7 +94,8 @@ int Shell::cmd(vector<string> a,const string&in,string&out){
   else if(c=="wifi"){ if(a.empty())out+=wifiUp()?"On "+S.ssid+", address "+wifiIp()+"\n":"Not connected. Try: wifi scan\n"; else if(a[0]=="scan")say(wifiScan()); else if(a[0]=="forget"){ wifiForget(); out+="Forgotten\n"; } else { if(!wifiJoin(a[0],a.size()>1?a[1]:""))throw Oops("could not join "+a[0]+". Check the password."); out+="Joined "+a[0]+"\n"; } }
   else if(c=="curl"){ need(1,"curl https://example.com"); string u=a[0]; if(u.find("://")==string::npos)u="https://"+u; out+=httpGet(u)+"\n"; }
   else if(c=="date")out+=shortDate(!a.empty()&&a[0].size()>1&&a[0].size()<30&&a[0][0]=='+'?a[0].c_str()+1:"%a %d %b %Y %H:%M:%S")+"\n";
-  else if(c=="timer"){ need(1,"timer 5"); if(a[0]=="off"){ stopTimer(); return 0; } char*e; double m=strtod(a[0].c_str(),&e); if(a.size()>1||*e||!(m<=1440&&m*60>=1))throw Oops("usage: timer 5"); startTimer(lround(m*60)); out+="Rings in "+num(m)+" min\n"; }
+  else if(c=="timer"){ need(1,"timer 5"); if(a[0]=="off"){ stopTimer(); return 0; } string w; for(auto&x:a)w+=x; const char*p=w.c_str(); double t=0; bool bad=false; while(*p){ if(!isdigit((unsigned char)*p)&&*p!='.'){ bad=true; break; } char*e; double v=strtod(p,&e); if(e==p){ bad=true; break; } if(!*e&&p==w.c_str())t=v*60; else if(*e=='h')t+=v*3600; else if(*e=='m')t+=v*60; else if(*e=='s')t+=v; else { bad=true; break; } p=*e?e+1:e; }
+    if(bad||!(t>=1&&t<=86400))throw Oops("usage: timer 5, timer 30s or timer 1m30s"); long n=lround(t); startTimer(n); char q[24]; snprintf(q,24,"%ld:%02ld",n/60,n%60); out+="Rings in "+(n%60?string(q):num(n/60)+" min")+"\n"; }
   else if(c=="theme"){ if(a.empty()||(a[0]!="light"&&a[0]!="dark"))throw Oops("pick light or dark"); S.dark=a[0]=="dark"; saveSettings(); }
   else if(c=="bright"){ need(1,"bright 160"); int b=atoi(a[0].c_str()); if(b<10||b>255)throw Oops("pick 10 to 255"); S.bright=b; saveSettings(); M5.Display.setBrightness(b); }
   else if(c=="beep")beep(a.empty()?880:std::max(50,atoi(a[0].c_str())),200);
@@ -111,7 +112,7 @@ int Shell::cmd(vector<string> a,const string&in,string&out){
   else if(c=="free")out+="Memory free  "+std::to_string(freeRam()/1024)+" KB\nBiggest gap  "+std::to_string(bigRam()/1024)+" KB\nDisk used    "+std::to_string(diskUsed()/1024)+" of "+std::to_string(diskAll()/1024)+" KB\n";
   else if(c=="uptime"){ uint32_t s=millis()/1000; char b[40]; snprintf(b,sizeof b,"%u h %u min %u s\n",(unsigned)(s/3600),(unsigned)(s/60%60),(unsigned)(s%60)); out+=b; }
   else if(c=="env"){ for(auto&e:env)out+=e.first+"="+e.second+"\n"; }
-  else if(c=="about")out+=string("openOS 1.1 for " BOARD "\n9 apps, ")+(TALL?"240 x 320":"320 x 240")+" screen\n";
+  else if(c=="about")out+=string("openOS 1.2 for " BOARD "\n10 apps, ")+(TALL?"240 x 320":"320 x 240")+" screen\n";
   else if(c=="clear")cleared=true;
   else if(c=="reboot"){
 #ifndef SIM

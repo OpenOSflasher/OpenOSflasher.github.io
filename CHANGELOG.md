@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2
+
+New:
+
+- Chess, against the board at three levels or for 2 players. It saves the game by itself.
+- Shortcuts: drag down from the top for Wi-Fi, alarm, brightness, dark mode, sound, a flashlight and more.
+- Slide to open: the lock screen now opens with a slider. A tap no longer opens it. Pressing BOOT still does.
+- The timer can be set in seconds too: 10 or 30 seconds with one tap, or any minutes and seconds. In Terminal, `timer 30s` and `timer 1m30s` work.
+
+Settings, notes and files from 1.1 carry over if you turn off "Erase everything on it first" when you update.
+
+Not tested on a real board yet.
+
 ## 1.1
 
 New:

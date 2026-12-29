@@ -48,7 +48,7 @@ function syncApps(){
 }
 
 /* ---------- home screen: pages of eight ---------- */
-const ORDER=['calc','clock','notes','paint','web','store','files','settings','terminal'];
+const ORDER=['calc','clock','notes','paint','web','store','chess','files','settings','terminal'];
 function drawHome(){
  const l=[...ORDER,...Object.keys(APPS).filter(k=>k.startsWith('app:'))],g=$('#grid'),P=$('#pages'),x=g.scrollLeft,n=Math.ceil(l.length/8);
  g.innerHTML=Array.from({length:n},(_,p)=>`<div class="pg">${l.slice(p*8,p*8+8).map(id=>`<button class="app" data-app="${esc(id)}">${pebble(APPS[id])}<span>${esc(APPS[id].n)}</span></button>`).join('')}</div>`).join('');

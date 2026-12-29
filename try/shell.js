@@ -187,7 +187,7 @@ const CMD={
  apps:['list the apps',(a,io)=>io.out(Object.entries(APPS).map(([k,x])=>k.padEnd(10)+x.n+(wins.has(k)?'  (running)':'')).join('\n')+'\n')],
  ps:['list running apps',(a,io)=>{for(const w of wins.values())io.out(w.id.padEnd(10)+(w.el.hidden?'hidden':'on screen')+'\n')}],
  kill:['close an app: kill clock',(a,io)=>{const k=appId(need(a[0],'kill APP'));if(!wins.has(k))throw Error(APPS[k].n+' is not running');setTimeout(()=>closeApp(k))}],
- timer:['ring in some minutes: timer 5. timer off cancels',(a,io)=>{if(a[0]==='off'){stopTimer();return}if(!a.length){io.out(Sys.tm.end||Sys.tm.left?hms(timerLeft())+' left\n':'No timer. Try: timer 5\n');return}const m=+a[0];if(!(m>0&&m<=1440))throw Error('usage: timer 5, or timer off');startTimer(Math.round(m*60));io.out(`Rings in ${m} min\n`)}],
+ timer:['ring in a while: timer 5 for minutes, timer 30s, timer 1m30s. timer off cancels',(a,io)=>{if(a[0]==='off'){stopTimer();return}if(!a.length){io.out(Sys.tm.end||Sys.tm.left?hms(timerLeft())+' left\n':'No timer. Try: timer 5, or timer 30s\n');return}const w=a.join('').toLowerCase(),p=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(w),t=Math.round(/^\d*\.?\d+$/.test(w)?w*60:p?(p[1]||0)*3600+(p[2]||0)*60+ +(p[3]||0):0);if(!(t>=1&&t<=86400))throw Error('usage: timer 5, timer 30s or timer 1m30s');startTimer(t);io.out('Rings in '+(t%60?hms(t):t/60+' min')+'\n')}],
  theme:['light, dark or auto',a=>{if(!LOOKS.includes(a[0]))throw Error('pick light, dark or auto');setting({look:a[0]})}],
  date:['date and time',(a,io)=>{const d=new Date(),f=a[0]?.[0]==='+'&&a[0].slice(1);io.out((f?f.replace(/%([YmdHMSsF T])/g,(_,c)=>({Y:d.getFullYear(),m:pad(d.getMonth()+1),d:pad(d.getDate()),H:pad(d.getHours()),M:pad(d.getMinutes()),S:pad(d.getSeconds()),s:Math.floor(d/1000),F:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),T:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}[c]??_)):String(d))+'\n')}],
  cal:['this month',(a,io)=>{const d=new Date(),y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate(),s=(new Date(y,m,1).getDay()+6)%7;let o=d.toLocaleDateString(undefined,{month:'long',year:'numeric'})+'\nMo Tu We Th Fr Sa Su\n'+'   '.repeat(s);for(let i=1;i<=n;i++)o+=String(i).padStart(2)+((i+s)%7&&i<n?' ':'\n');io.out(o)}],
@@ -198,9 +198,9 @@ const CMD={
  alias:['make a short name: alias ll="ls -l"',function(a,io){this.al??={...S.set.alias};if(!a.length)for(const k in this.al)io.out(`${k}="${this.al[k]}"\n`);a.forEach(x=>{const i=x.indexOf('=');if(i>0)this.al[x.slice(0,i)]=x.slice(i+1)});if(a.length)setting({alias:{...this.al}})}],
  which:['is that a command?',(a,io)=>{let r=0;for(const x of a)if(Object.hasOwn(CMD,x))io.out('/bin/'+x+'\n');else r=1;return r}],
  whoami:['your name',function(a,io){io.out(this.env.USER+'\n')}],
- uname:['the system name',(a,io)=>io.out('openOS 1.1\n')],
+ uname:['the system name',(a,io)=>io.out('openOS 1.2\n')],
  clear:['clear the screen (Ctrl L)',function(){this.ui.clear()}],
- about:['about this system',function(a,io){io.out(`openOS 1.1\n${Object.keys(APPS).length} apps, ${wins.size} running\n${FS.all().filter(f=>f.kind!=='dir').length} files\n${innerWidth} x ${innerHeight} screen\n${saveState}\n`)}],
+ about:['about this system',function(a,io){io.out(`openOS 1.2\n${Object.keys(APPS).length} apps, ${wins.size} running\n${FS.all().filter(f=>f.kind!=='dir').length} files\n${innerWidth} x ${innerHeight} screen\n${saveState}\n`)}],
  fortune:['a small thought',(a,io)=>io.out(['Less, but better.','Finish one thing.','The simplest version usually works.','Take a short walk first.','Leave some space.'][Math.random()*5|0]+'\n')],
  exit:['close the terminal',()=>{throw new Exit()}]
 };
@@ -239,5 +239,5 @@ APPS.terminal={n:'Terminal',i:'<path d="M10 14l10 10-10 10M24 35h14"/>',w:520,
   K.onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;({tab,stop,up:()=>step(-1),down:()=>step(1)}[k]||(()=>type(k)))();if(k!=='stop'&&document.activeElement!==inp)inp.focus()};
   let dn=0;T.onpointerdown=()=>dn=T.scrollTop;T.onclick=()=>{if(!String(getSelection())&&Math.abs(T.scrollTop-dn)<4)inp.focus()};
   new ResizeObserver(()=>T.scrollTop=1e7).observe(T);
-  out('openOS 1.1. Type help to see the commands.\n','in');prompt();return{close:()=>{sh.cancel();py?.w.terminate()}};
+  out('openOS 1.2. Type help to see the commands.\n','in');prompt();return{close:()=>{sh.cancel();py?.w.terminate()}};
  }};

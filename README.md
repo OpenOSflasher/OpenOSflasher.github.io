@@ -1,8 +1,8 @@
-# openOS 1.1 for the Cheap Yellow Display
+# openOS 1.2 for the Cheap Yellow Display
 
-A small operating system for ESP32 yellow displays (CYD) with a 240 x 320 touchscreen, held upright like a phone. It has 9 apps: Calculator, Clock, Notes, Paint, Browser, App Store, Files, Settings and Terminal.
+A small operating system for ESP32 yellow displays (CYD) with a 240 x 320 touchscreen, held upright like a phone. It has 10 apps: Calculator, Clock, Notes, Paint, Browser, App Store, Chess, Files, Settings and Terminal.
 
-Version 1.1 adds a lock screen with an optional passcode, an island at the top of the screen, a daily alarm, a better timer, a browser and an app store.
+Version 1.2 adds chess, a panel of shortcuts and a slider that opens the lock screen. Version 1.1 added a lock screen with an optional passcode, an island at the top of the screen, a daily alarm, a better timer, a browser and an app store.
 
 **It has not been tested on a real board yet.** It has been run in a simulator and on an emulated chip.
 
@@ -17,6 +17,10 @@ Version 1.1 adds a lock screen with an optional passcode, an island at the top o
 | Timer | Alarm |
 |---|---|
 | ![A running timer with a progress bar](pictures/timer.png) | ![The alarm set to 07:30](pictures/alarm.png) |
+
+| Shortcuts | Chess |
+|---|---|
+| ![Buttons for Wi-Fi, alarm, dark mode, sound, flashlight and lock, with a brightness slider](pictures/shortcuts.png) | ![A chess game with the possible moves of a bishop marked in red](pictures/chess.png) |
 
 | Browser |
 |---|
@@ -39,8 +43,6 @@ Not supported: ESP32-S3 boards, and 3.2 inch or larger screens.
 1. On a computer, open https://openosflasher.github.io in Chrome or Edge. To install without internet, download `index.html` and open that instead.
 2. Plug the board in with a USB cable that carries data.
 3. Press **Choose device and install**, pick the new port and press Connect. It takes about two minutes and erases what was on the board.
-
-For an older version, press **Older versions** on that page. You can install it from there.
 
 If no port shows up, the computer needs the CH340 USB driver. If the board does not answer, hold BOOT, press and let go of RST, let go of BOOT, and try again.
 
@@ -66,11 +68,11 @@ Your Wi-Fi password is saved on the board without encryption. Erase the board be
 
 ## Home screen
 
-It has room for 12 apps on a page: the 9 that come with it, then the ones you add. More apps make more pages. Swipe sideways, or tap the dots, to change page. Tap the big clock to lock the screen.
+It has room for 12 apps on a page: the 10 that come with it, then the ones you add. More apps make more pages. Swipe sideways, or tap the dots, to change page. Tap the big clock to lock the screen.
 
 ## Lock screen
 
-It shows a large clock, the date, and your timer or alarm. Tap it to go back to what you had open.
+It shows a large clock, the date, and your timer or alarm. Slide the round button to the right to go back to what you had open. A tap does nothing. Pressing BOOT briefly opens it too.
 
 - It appears after 5 minutes without a touch. Settings > Lock screen changes that to 1 or 15 minutes, or Never.
 - To open it yourself, tap the clock on the home screen, press BOOT briefly on the home screen, tap the island and then Lock, or type `lock` in Terminal.
@@ -103,6 +105,27 @@ The small black pill at the top shows what is going on:
 - short messages
 
 Tap it to open a card with buttons, such as Pause, Cancel or Turn off. Tap the time on the card to go to the Clock app. When nothing is going on, the card has a 5 minute timer and a Lock button. It closes when you tap outside it, or after 6 seconds.
+
+## Shortcuts
+
+Drag down from the top of the screen, or tap the top right corner. It works from any app, but not from the lock screen.
+
+- **Wi-Fi** turns Wi-Fi off and on. It is on again after a restart.
+- **Alarm** turns the alarm off and on, at the time it was last set to.
+- The slider changes the brightness.
+- **Dark**, **Sound** and **Lock** do what they say. **Flashlight** fills the screen with bright white. Tap to turn it off.
+- **Timer**, **Calculator**, **Chess** and **Settings** open that app.
+
+To close it, drag up, tap an empty place, or press BOOT briefly.
+
+## Chess
+
+Tap a piece, then tap one of the marked squares. You play White.
+
+- The button at the bottom changes the opponent: Easy, Normal, Hard, or 2 players on one board. Hard thinks for about 2 seconds.
+- **Undo** takes back your last move and the answer to it. Right after **New**, it brings the last game back.
+- All the rules are there, including castling and en passant. A pawn that reaches the end always becomes a queen.
+- The game is saved after each move.
 
 ## Timer and alarm
 
@@ -149,6 +172,7 @@ Type `help` to see every command, or `help timer` to read about one. New or chan
 | `alarm` | Shows when the alarm rings |
 | `alarm off` | Turns the alarm off |
 | `timer 5` | Rings in 5 minutes |
+| `timer 30s` | Rings in 30 seconds. `timer 1m30s` works too |
 | `timer off` | Cancels the timer |
 | `web example.com` | Opens a page in the Browser |
 | `rand 1 6` | Picks a number from 1 to 6 |

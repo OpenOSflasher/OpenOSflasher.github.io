@@ -33,7 +33,7 @@ function checkTimes(){
 let rings=[],ringEnd=0,ringNext=0;
 function ring(k){if(!rings.includes(k))rings.push(k);if(!$('#ring'))showRing()}
 function showRing(){
- $('#ring')?.remove();const k=rings[0];if(!k){hush();$('#lock .pin-b')?.focus();return}
+ $('#ring')?.remove();const k=rings[0];if(k){closeQuick();closeTorch()}if(!k){hush();$('#lock .slide')?.focus({preventScroll:true});return}
  ringEnd=Date.now()+(k==='alarm'?3e5:6e4);ringNext=0;closeIsle();
  const a=S.set.alarm,d=document.createElement('div');d.id='ring';d.setAttribute('role','alertdialog');d.setAttribute('aria-label',k==='alarm'?'Alarm':'Timer finished');
  d.innerHTML=`<span>${k==='alarm'?'Alarm':'Timer'}</span><b>${k==='alarm'?hm(new Date().getHours(),new Date().getMinutes()):'Time’s up'}</b><div><button class="stop">Stop</button>${k==='alarm'?'<button class="later">Snooze 5 min</button>':'<button class="later">1 more minute</button>'}</div>`;
@@ -119,12 +119,20 @@ for(const e of['pointerdown','keydown','input'])addEventListener(e,()=>{touched(
 addEventListener('pointerdown',()=>audio(),{once:true,capture:true});
 addEventListener('pointerdown',e=>{if(!e.target.closest?.('#isle'))closeIsle()},true);
 // nothing behind the lock, a ring or the passcode sheet can be reached
-function hush(){const l=$('#lock'),r=$('#ring'),p=$('#pinsheet');for(const e of osEl.children){if(e===r||e.id==='boot'||e.id==='dlg'&&!r)continue;e.inert=!!r||(l?e!==l&&e!==isle:p?e!==p&&e!==isle:false)}if(!r&&!l&&!p)chrome()}
+function hush(){const l=$('#lock'),r=$('#ring'),p=$('#pinsheet');for(const e of osEl.children){if(e===r||e.id==='boot')continue;if(e.id==='dlg'){e.inert=!!r;if(!r&&document.activeElement===document.body)$('button',e)?.focus();continue}e.inert=!!r||(l?e!==l&&e!==isle:p?e!==p&&e!==isle:false)}if(!r&&!l&&!p)chrome()}
 function lock(){
- if(shut())return;$('#pinsheet')?.remove();$('#dlg .btn')?.click();$('#sheet')?.remove();$('#toast')?.remove();document.activeElement?.blur?.();
+ if(shut())return;closeQuick();closeTorch();$('#pinsheet')?.remove();$('#dlg .btn')?.click();$('#sheet')?.remove();$('#toast')?.remove();document.activeElement?.blur?.();
  const d=document.createElement('section');d.id='lock';d.setAttribute('aria-label','Lock screen');osEl.append(d);face();hush();chrome();
 }
-function face(){const d=$('#lock');if(!d)return;d.innerHTML='<button class="pin-b"><b></b><span></span><em></em><small>Tap to open</small></button>';$('.pin-b',d).onclick=()=>S.set.pin?askPin():unlock();lockTime()}
+function face(){const d=$('#lock');if(!d)return;d.innerHTML='<div class="pin-b"><b></b><span></span><em></em><button class="slide" aria-label="Slide to open"><span>Slide to open</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></i></button></div>';slideOpen($('.slide',d),()=>S.set.pin?askPin():unlock());lockTime()}
+// A tap does nothing but show the way. Enter, and the click of a screen reader, still open it.
+function slideOpen(s,done){
+ const k=$('i',s);let x0=null,x=0;const end=()=>s.clientWidth-k.offsetWidth-8,put=v=>{x=v;s.style.setProperty('--x',v+'px');s.style.setProperty('--o',Math.max(0,1-v/end()*1.6))};
+ s.onpointerdown=e=>{s.classList.remove('hint');const r=k.getBoundingClientRect();if(e.clientX>r.right+14){void s.offsetWidth;s.classList.add('hint');return}x0=e.clientX;s.setPointerCapture(e.pointerId);s.classList.add('held')};
+ s.onpointermove=e=>{if(x0!==null)put(Math.max(0,Math.min(end(),e.clientX-x0)))};
+ s.onpointerup=s.onpointercancel=e=>{if(x0===null)return;x0=null;s.classList.remove('held');if(e.type==='pointerup'&&x>=end()*.85)return done();if(x<4)s.classList.add('hint');put(0)};
+ s.onclick=e=>{if(e.detail===0)done()};
+}
 function lockTime(){const b=$('#lock .pin-b b');if(!b)return;const d=new Date(),a=S.set.alarm,put=(q,t)=>{const e=$('#lock '+q);if(e.textContent!==t)e.textContent=t};put('b',hm(d.getHours(),d.getMinutes()));put('span',d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'}));put('em',a?.on?'Alarm '+hm(a.h,a.m):'')}
 function askPin(){keypad($('#lock'),'Type your passcode',async v=>{if(!await tryPin(v))return 'Wrong passcode';unlock()},face,async()=>{
  if(await dialog({title:'Erase everything?',text:'openOS can’t show you the passcode. Erasing deletes every note, picture, app and setting, and then it opens without one. It cannot be undone.',ok:'Erase',bad:true})){wipeAll();unlock()}})}

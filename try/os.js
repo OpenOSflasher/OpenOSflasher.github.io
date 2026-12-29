@@ -11,7 +11,7 @@ const KEY='openos.v1';
 let S={files:{},set:{t:0},dirty:{},gone:{},owner:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const WELCOME={id:'welcome',kind:'note',name:'Welcome to openOS',t:0,body:'Welcome to openOS\n\nA few things to try:\n\n- Tap the squares at the top of any app to shrink it into a window. Drag it by its title, and open a second app beside it.\n- Draw something in Paint, then make it your wallpaper in Settings.\n- Open Terminal and type help. It has real folders, and runs Python.\n- Tap the black island at the top for a quick timer. Tap the big clock to lock the screen, and add a passcode in Settings.\n- Get small apps such as Dice in the App Store.\n\nEverything saves by itself.'};
+const WELCOME={id:'welcome',kind:'note',name:'Welcome to openOS',t:0,body:'Welcome to openOS\n\nA few things to try:\n\n- Tap the squares at the top of any app to shrink it into a window. Drag it by its title, and open a second app beside it.\n- Draw something in Paint, then make it your wallpaper in Settings.\n- Open Terminal and type help. It has real folders, and runs Python.\n- Tap the black island at the top for a quick timer. Tap the big clock to lock the screen, and add a passcode in Settings.\n- Swipe down from the top for shortcuts such as brightness, dark mode and a flashlight.\n- Play chess against openOS, or with a friend.\n- Get small apps such as Dice in the App Store.\n\nEverything saves by itself.'};
 const FS={
  all(kind){const a=Object.values(S.files);if(!S.files.welcome&&!S.set.noWelcome)a.push(WELCOME);return a.filter(f=>!kind||f.kind===kind).sort((x,y)=>y.t-x.t)},
  get(id){return S.files[id]||(id==='welcome'&&!S.set.noWelcome?WELCOME:null)},
@@ -153,3 +153,5 @@ function tick(){
  $('#now span').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
  $('#st-l').textContent=osEl.classList.contains('inapp')?t:(S.set.name?S.set.name+"'s openOS":'openOS');paintWall();
 }
+
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{Object.assign(S,JSON.parse(e.newValue))}catch{return}emit('fs');emit('set')}});
