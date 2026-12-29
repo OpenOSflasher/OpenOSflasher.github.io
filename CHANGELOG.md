@@ -9,7 +9,7 @@ New:
 - Island: a small pill at the top that shows your timer, snooze, stopwatch, next alarm and messages. Tap it for buttons.
 - Daily alarm in the Clock app, with a 5 minute snooze. It is saved when the board restarts.
 - Browser that shows web pages as text and links, with search. No pictures or JavaScript.
-- App Store with 8 small apps, and commands to write your own. See APPS.md.
+- App Store with 7 small apps, and commands to write your own. See APPS.md.
 - Terminal commands `lock`, `alarm`, `timer off`, `web`, `rand`, `big`, `text`, `title`, `pick` and `ask`.
 
 Changed:

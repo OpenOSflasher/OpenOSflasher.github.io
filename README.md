@@ -128,7 +128,7 @@ Type an address or some words to search for. Searches go to DuckDuckGo. It needs
 
 ## App Store
 
-It lists small apps from https://openosflasher.github.io/apps/ and needs Wi-Fi to do that. Press **Get** to add one. After that it is on the home screen and opens without Wi-Fi. The first ones are Dice, Coin, Counter, Tip and split, Converter, Focus, Water and Breathe.
+It lists small apps from https://openosflasher.github.io/apps/ and needs Wi-Fi to do that. Press **Get** to add one. After that it is on the home screen and opens without Wi-Fi. The first ones are Dice, Coin, Counter, Tip and split, Converter, Water and Breathe.
 
 - You can have up to 31.
 - Press **Update** when a newer one is out, and **Delete** to remove one. What it saved stays in `/apps/data`.

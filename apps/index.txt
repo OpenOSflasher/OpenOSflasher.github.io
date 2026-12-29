@@ -3,6 +3,5 @@ coin|1|Coin|Heads or tails
 counter|1|Counter|Count anything
 tip|1|Tip and split|Share a bill with friends
 convert|1|Converter|km, kg, C and inches
-focus|1|Focus|25 minutes of work, then a break
 water|1|Water|Count your glasses today
 breathe|1|Breathe|A slow minute of breathing
