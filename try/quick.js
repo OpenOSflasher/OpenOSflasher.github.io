@@ -6,7 +6,7 @@ let closeQuick,openQuick,closeTorch;
  const dimEl=document.createElement('div');dimEl.id='dim';osEl.append(dimEl);
  const bright=()=>Sys.bright??100,loud=()=>Sys.vol??50,setDim=()=>dimEl.style.opacity=(100-bright())*.0075;setDim();
  const isDark=()=>{const l=S.set.look||'auto';return l==='auto'?(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark':l==='dark'};
- let q=null,tick_=0,light=null;
+ let q=null,tick_=0,light=null,busy=0,tap=null; // busy: the finger that opened the panel is still down, or only just lifted
  closeQuick=()=>{if(!q)return;const had=q.contains(document.activeElement);q.remove();q=null;clearInterval(tick_);osEl.classList.remove('quick');if(had)$('#b-quick').focus({preventScroll:true})};
  closeTorch=()=>{if(!light)return;light.remove();light=null;setDim()};
  const torch=()=>{light=document.createElement('button');light.id='torch';light.textContent='Tap to turn off';dimEl.style.opacity=0;light.onclick=closeTorch;osEl.append(light);light.focus({preventScroll:true})};
@@ -21,19 +21,22 @@ let closeQuick,openQuick,closeTorch;
   q=document.createElement('section');q.id='quick';q.setAttribute('role','dialog');q.setAttribute('aria-label','Shortcuts');
   const wide=(k,n,i)=>`<button class="qw" data-q="${k}">${svg(i)}<span><b>${n}</b><small></small></span></button>`,slide=(k,n,i)=>`<div class="qs" data-v="${k}" role="slider" tabindex="0" aria-label="${n}" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i>${svg(i)}</div>`;
   q.innerHTML=`<div class="qg">${wide('timer','Timer',QI.timer)}${slide('bright','Brightness',QI.sun)}${slide('vol','Volume',QI.sound)}${wide('alarm','Alarm',QI.bell)}${Object.entries(T).map(([k,t])=>`<button class="qb" data-q="${k}"${t[2]?' aria-pressed="false"':''}><i>${svg(t[1])}</i>${t[0]}</button>`).join('')}</div>`;
-  q.onclick=e=>{const b=e.target.closest('[data-q]');if(!b){if(!e.target.closest('.qs'))closeQuick();return}const k=b.dataset.q;audio();
+  q.onclick=e=>{if(performance.now()<busy||tap?.moved)return;const b=e.target.closest('[data-q]');if(!b){if(!e.target.closest('.qs'))closeQuick();return}const k=b.dataset.q;audio();
    if(k==='timer'){if(Sys.tm.end||Sys.tm.left){closeQuick();openApp('clock','Timer')}else startTimer(300)}
    else if(k==='alarm'){const a=S.set.alarm;if(a?.on)alarmOff();else if(a)setAlarm(a.h,a.m);else{closeQuick();openApp('clock','Alarm')}}
    else T[k][3]();paint()};
   for(const s of $$('.qs',q)){const k=s.dataset.v,at=e=>{const r=s.getBoundingClientRect();set(k,(r.bottom-e.clientY)/r.height*100)};let on=false;
    s.onpointerdown=e=>{on=true;s.setPointerCapture(e.pointerId);at(e)};s.onpointermove=e=>{if(on)at(e)};s.onpointerup=s.onpointercancel=()=>{if(on&&k==='vol')blip();on=false};
    s.onkeydown=e=>{const d={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10}[e.key];if(d){e.preventDefault();set(k,(k==='vol'?loud():bright())+d)}}}
-  let y0=null;q.addEventListener('pointerdown',e=>{y0=e.target.closest('.qs')?null:e.clientY});q.addEventListener('pointerup',e=>{if(y0!==null&&y0-e.clientY>50)closeQuick()});
+  let y0=null;tap=null;q.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,moved:false};y0=e.target.closest('.qs')?null:e.clientY});q.addEventListener('pointerup',e=>{if(y0!==null&&y0-e.clientY>50)closeQuick()});
+  q.addEventListener('pointermove',e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap.moved=true});q.addEventListener('pointercancel',()=>{if(tap)tap.moved=true});q.addEventListener('keydown',()=>{tap=null},true);
   osEl.append(q);osEl.classList.add('quick');paint();tick_=setInterval(paint,300)};
  bus.addEventListener('set',()=>{setDim();paint()});
  $('#b-quick').onclick=()=>q?closeQuick():openQuick();
  let from=null;osEl.addEventListener('pointerdown',e=>{from=!q&&e.clientY-osEl.getBoundingClientRect().top<34?e.clientY:null},true);
- addEventListener('pointermove',e=>{if(from!==null&&e.clientY-from>36){from=null;openQuick()}},true);
- for(const e of['pointerup','pointercancel'])addEventListener(e,()=>{from=null},true);
+ addEventListener('pointermove',e=>{if(from!==null&&e.clientY-from>36){from=null;openQuick();busy=Infinity}},true);
+ // keep the browser from scrolling or cancelling a swipe that starts at the top
+ osEl.addEventListener('touchmove',e=>{if(from!==null&&e.cancelable)e.preventDefault()},{passive:false});
+ for(const e of['pointerup','pointercancel'])addEventListener(e,()=>{from=null;if(busy===Infinity)busy=performance.now()+250},true);
  addEventListener('keydown',e=>{if(e.key!=='Escape'||!(light||q))return;e.stopPropagation();light?closeTorch():closeQuick()},true);
 }
