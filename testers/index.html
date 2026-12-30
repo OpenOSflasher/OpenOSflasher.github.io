@@ -36,7 +36,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <div id="list" hidden></div>
 <p id="say" role="status"></p>
 <section id="tips" hidden><h3 style="margin-top:0">Before you start</h3><ul>
-<li><b>Use a computer.</b> Installing works in Chrome or Edge, with a USB cable that carries data.</li>
+<li><b>Use a computer.</b> Installing works in Chrome or Edge, with a USB cable that carries data. It does not work on a phone.</li>
 <li><b>It erases the board.</b> Use one with nothing on it that you need.</li>
 <li><b>Expect bugs.</b> These versions have not been tested on a real board yet.</li>
 <li><b>Tell us what happened.</b> Send a photo or a video to <a href="https://www.instagram.com/openos0/" target="_blank" rel="noopener" style="min-height:0;display:inline">@openos0</a> on Instagram.</li>
@@ -46,20 +46,20 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <script>
 (()=>{
 const $=s=>document.querySelector(s),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),say=(t,bad)=>{$('#say').textContent=t;$('#say').className=bad?'bad':'dim'};
-const SALT=un('09fyDysu/up46jupsX2BIQ=='),LIST=un('zcozwx+rjVDTKwvLOfujCDgPD65L+jUvcSBGk691tcTW8CcAuYIa8iVCi0Yvyy1hKS5PYXrGL1eDInmNYb/Rscazp4o8zSxn0aS8+5zjMXCdNTPfCGdVFBJxnu/aMijvzPI1g5/f7tx/mMbO2rPnUsapsBszvScS0J6iW4dPzC6apVGhNnT9jmkoKcp/BDDStwGFHojVyktwQiCblmDpLqG/1sI1PTfnq0nKai3Ltsu9WZosPmiSS3lz1+dnewaLelD9BD26ch1+u8HgX432Er/W');let key=null,busy=false;
-const open=async(name,b)=>{const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.slice(12));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
+const SALT=un('HvXBs5xxUWOpHuY9/5JpNw=='),LIST=un('IoZnhddrCfTmMvmCGA0E0ejYDCAFeYeYp5kG/OFo1PW/I6KKQAGAsnzbBd63HK3RKqL5EMyX9DvVJMSm7k3+9/zvDva04r1NKNUVgoNq+1bUNwZYQKYmXGVT5RdcU01AkfO92mCIrtFl/MXGDPcDfUEbJIJOtgkaRkIqnBVdYn2B4XjMwajnFF60KtW6+/YwBSoBu4pv9XJZu9B9joYg1XKl6PEktuMY2O6cPiHQlyvvpb01qWaxDaB3bkjixhckXbaudBBpeqIMAq4Bw1eGsQTbBkG1NquXOGUTJ6xBGs+IR3AmttLtDsqV3Wk/54nzGHg7LU0Y00KoZK1LYkWg6m0eb0ygnSeeTax5yfYFPivZ');let key=null,busy=false;
+const open=async(name,b)=>{const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.slice(12));return new TextDecoder().decode(z)};
 const keep=v=>{try{v?sessionStorage.setItem('openos.testers',v):sessionStorage.removeItem('openos.testers')}catch{}},kept=()=>{try{return sessionStorage.getItem('openos.testers')}catch{return null}};
 async function enter(pw,again){
  if(busy)return;busy=true;$('#go').disabled=true;say('Checking…');
  try{
-  if(!window.DecompressionStream||!crypto.subtle){say('This browser is too old. Use a new Chrome or Edge.',1);return}
-  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim()),'PBKDF2',false,['deriveKey']);
+  if(!window.crypto||!crypto.subtle){say('This browser is too old. Use a new Chrome or Edge.',1);return}
+  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.replace(/[\s\u200b-\u200f\u2060\ufeff"'`\u2018-\u201d]/g,'')),'PBKDF2',false,['deriveKey']);
   key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:SALT,iterations:600000},raw,{name:'AES-GCM',length:256},false,['decrypt']);
-  let l;try{l=JSON.parse(await open('list',LIST))}catch{key=null;keep();say(again?'':'That password is not right.',1);$('#p').select();return}
+  let l;try{l=await open('list',LIST)}catch(e){key=null;keep();if(e&&e.name!=='OperationError')throw e;say(again?'':'That password is not right. Capitals and symbols count. Try to copy and paste it.',1);if(!again)$('#p').select();return}l=JSON.parse(l);
   keep(pw);$('#gate').hidden=true;$('#tips').hidden=false;const d=$('#list');d.hidden=false;
   for(const x of l){const s=document.createElement('section'),h=document.createElement('h2'),p=document.createElement('p'),b=document.createElement('button');h.textContent='v'+x.v;p.className='dim';p.textContent=x.t;b.textContent='Open the v'+x.v+' installer';b.onclick=()=>show(x.v);s.append(h,p,b);d.append(s)}
   say('');$('#list button').focus({preventScroll:true});
- }catch(e){say('Something went wrong. Load the page again.',1)}finally{busy=false;$('#go').disabled=false}
+ }catch(e){say('Something went wrong on this device ('+(e&&(e.name||e.message)||'unknown')+'). Load the page again.',1)}finally{busy=false;$('#go').disabled=false}
 }
 async function show(v){
  if(busy)return;busy=true;document.querySelectorAll('#list button').forEach(b=>b.disabled=true);say('Opening v'+v+'…');
@@ -67,6 +67,7 @@ async function show(v){
  catch{say('v'+v+' could not be opened. Check your internet and try again.',1);busy=false;document.querySelectorAll('#list button').forEach(b=>b.disabled=false)}
 }
 $('#f').onsubmit=e=>{e.preventDefault();enter($('#p').value)};
+if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&!navigator.serial){const n=document.createElement('p');n.className='dim';n.style.marginTop='1rem';n.textContent='You can open this page on a phone, but installing needs a computer.';$('#gate').append(n)}
 const was=kept();if(was)enter(was,true);
 })();
 </script></body></html>
