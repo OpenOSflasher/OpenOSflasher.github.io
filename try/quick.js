@@ -28,15 +28,15 @@ let closeQuick,openQuick,closeTorch;
   for(const s of $$('.qs',q)){const k=s.dataset.v,at=e=>{const r=s.getBoundingClientRect();set(k,(r.bottom-e.clientY)/r.height*100)};let on=false;
    s.onpointerdown=e=>{on=true;s.setPointerCapture(e.pointerId);at(e)};s.onpointermove=e=>{if(on)at(e)};s.onpointerup=s.onpointercancel=()=>{if(on&&k==='vol')blip();on=false};
    s.onkeydown=e=>{const d={ArrowUp:10,ArrowRight:10,ArrowDown:-10,ArrowLeft:-10}[e.key];if(d){e.preventDefault();set(k,(k==='vol'?loud():bright())+d)}}}
-  let y0=null;tap=null;q.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,moved:false};y0=e.target.closest('.qs')?null:e.clientY});q.addEventListener('pointerup',e=>{if(y0!==null&&y0-e.clientY>50)closeQuick()});
-  q.addEventListener('pointermove',e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap.moved=true});q.addEventListener('pointercancel',()=>{if(tap)tap.moved=true});q.addEventListener('keydown',()=>{tap=null},true);
+  let y0=null;tap=null;q.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;tap={x:e.clientX,y:e.clientY,moved:false};y0=e.target.closest('.qs')?null:e.clientY});q.addEventListener('pointerup',e=>{if(e.isPrimary&&y0!==null&&y0-e.clientY>50)closeQuick()});
+  q.addEventListener('pointermove',e=>{if(tap&&e.isPrimary&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>16)tap.moved=true});q.addEventListener('pointercancel',()=>{if(tap)tap.moved=true});q.addEventListener('keydown',()=>{tap=null},true);
   osEl.append(q);osEl.classList.add('quick');paint();tick_=setInterval(paint,300)};
  bus.addEventListener('set',()=>{setDim();paint()});
  $('#b-quick').onclick=()=>q?closeQuick():openQuick();
  let from=null;osEl.addEventListener('pointerdown',e=>{from=!q&&e.clientY-osEl.getBoundingClientRect().top<34?e.clientY:null},true);
  addEventListener('pointermove',e=>{if(from!==null&&e.clientY-from>36){from=null;openQuick();busy=Infinity}},true);
  // keep the browser from scrolling or cancelling a swipe that starts at the top
- osEl.addEventListener('touchmove',e=>{if(from!==null&&e.cancelable)e.preventDefault()},{passive:false});
+ osEl.addEventListener('touchmove',e=>{if((from!==null||busy===Infinity)&&e.cancelable)e.preventDefault()},{passive:false});
  for(const e of['pointerup','pointercancel'])addEventListener(e,()=>{from=null;if(busy===Infinity)busy=performance.now()+250},true);
  addEventListener('keydown',e=>{if(e.key!=='Escape'||!(light||q))return;e.stopPropagation();light?closeTorch():closeQuick()},true);
 }
