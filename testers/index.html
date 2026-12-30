@@ -46,14 +46,14 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <script>
 (()=>{
 const $=s=>document.querySelector(s),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),say=(t,bad)=>{$('#say').textContent=t;$('#say').className=bad?'bad':'dim'};
-const SALT=un('7tAgSXclE9rxbRtYITOSig=='),LIST=un('XCdiyOKWXE1rLjDS9UmF7z37dMgqnz1iCslZyG3pHUdMhZiss80WPnEenQWfqF/+IyRDqxn7jqThjcf3M2yNeXf1Fk3KJx4ieggtv2b6FmsO9tcUm+08cAfcLG0sEAn0sLyVameieMMUmoNtt3EdQmcZ+ynBPC11Xrdb44ZN3nn5cqR1V4kgseb6vxI8ATT+eL9W8d82cnRdwyB+SvZQUK4eO9TyqFTdhrXDBa41XXxwtaxEzPmxJfpSidRF28e9w4L7ZUAmKNAP7V7CGkd289dm');let key=null,busy=false;
+const SALT=un('JloYbEEaz3KyECDS41W3Cg=='),LIST=un('YnZ73G5y4bjCPxLyZ2t+ZY+lZECdRcu7AK1txL4cLvZL/3Px6YHmiBmhoryUoJgwmm3adSG+I+W9rVBqZznk0+ofSM1NnqUzdW4EIZ9zEfdFKAdogAaACPN2IKMdhiP+lK/kyqbJIj/9z4s0L8at6FMnXYuNNHnlNIMc9toaULt8sgZuY0YmLdcGeWdVfQ2cGCyaNXxaRjXLxf3jM+dgfjEIWbEViwMNASaZjcTWakfD1cC9KLDAWxW2VdUXF4VFy9EFMCXGqBv573XQlH02Ow96');let key=null,busy=false;
 const open=async(name,b)=>{const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.slice(12));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
 const keep=v=>{try{v?sessionStorage.setItem('openos.testers',v):sessionStorage.removeItem('openos.testers')}catch{}},kept=()=>{try{return sessionStorage.getItem('openos.testers')}catch{return null}};
 async function enter(pw,again){
  if(busy)return;busy=true;$('#go').disabled=true;say('Checking…');
  try{
   if(!window.DecompressionStream||!crypto.subtle){say('This browser is too old. Use a new Chrome or Edge.',1);return}
-  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']);
+  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim()),'PBKDF2',false,['deriveKey']);
   key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:SALT,iterations:600000},raw,{name:'AES-GCM',length:256},false,['decrypt']);
   let l;try{l=JSON.parse(await open('list',LIST))}catch{key=null;keep();say(again?'':'That password is not right.',1);$('#p').select();return}
   keep(pw);$('#gate').hidden=true;$('#tips').hidden=false;const d=$('#list');d.hidden=false;
