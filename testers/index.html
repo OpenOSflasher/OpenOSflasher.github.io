@@ -46,7 +46,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-of
 <script>
 (()=>{
 const $=s=>document.querySelector(s),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),say=(t,bad)=>{$('#say').textContent=t;$('#say').className=bad?'bad':'dim'};
-const SALT=un('JloYbEEaz3KyECDS41W3Cg=='),LIST=un('YnZ73G5y4bjCPxLyZ2t+ZY+lZECdRcu7AK1txL4cLvZL/3Px6YHmiBmhoryUoJgwmm3adSG+I+W9rVBqZznk0+ofSM1NnqUzdW4EIZ9zEfdFKAdogAaACPN2IKMdhiP+lK/kyqbJIj/9z4s0L8at6FMnXYuNNHnlNIMc9toaULt8sgZuY0YmLdcGeWdVfQ2cGCyaNXxaRjXLxf3jM+dgfjEIWbEViwMNASaZjcTWakfD1cC9KLDAWxW2VdUXF4VFy9EFMCXGqBv573XQlH02Ow96');let key=null,busy=false;
+const SALT=un('09fyDysu/up46jupsX2BIQ=='),LIST=un('zcozwx+rjVDTKwvLOfujCDgPD65L+jUvcSBGk691tcTW8CcAuYIa8iVCi0Yvyy1hKS5PYXrGL1eDInmNYb/Rscazp4o8zSxn0aS8+5zjMXCdNTPfCGdVFBJxnu/aMijvzPI1g5/f7tx/mMbO2rPnUsapsBszvScS0J6iW4dPzC6apVGhNnT9jmkoKcp/BDDStwGFHojVyktwQiCblmDpLqG/1sI1PTfnq0nKai3Ltsu9WZosPmiSS3lz1+dnewaLelD9BD26ch1+u8HgX432Er/W');let key=null,busy=false;
 const open=async(name,b)=>{const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.slice(12));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
 const keep=v=>{try{v?sessionStorage.setItem('openos.testers',v):sessionStorage.removeItem('openos.testers')}catch{}},kept=()=>{try{return sessionStorage.getItem('openos.testers')}catch{return null}};
 async function enter(pw,again){
